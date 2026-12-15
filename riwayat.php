@@ -288,18 +288,33 @@ foreach ($history as $h) {
                   <span class="ticket-meta-label">Nomor WhatsApp</span>
                   <span class="ticket-meta-value font-mono" style="font-size: 0.88rem;"><?= htmlspecialchars($item['phone_number']) ?></span>
                 </div>
-                <div class="ticket-meta-item">
-                  <span class="ticket-meta-label">Uang Muka DP 50%</span>
-                  <span class="ticket-meta-value font-mono" style="color: var(--accent-green-text);">
-                    Rp <?= number_format((float)$item['dp_amount'], 0, ',', '.') ?><?= !empty($item['payment_method']) ? ' (' . htmlspecialchars((string)$item['payment_method']) . ')' : '' ?>
-                  </span>
-                </div>
-                <div class="ticket-meta-item">
-                  <span class="ticket-meta-label">Sisa Pelunasan di Kasir</span>
-                  <span class="ticket-meta-value font-mono" style="color: <?= $isSettled ? 'var(--accent-green-text)' : 'var(--warning-amber-text)' ?>; font-size: 1rem;">
-                    <?= $isSettled ? 'Rp 0 (Sudah Lunas)' : 'Rp ' . number_format((float)$item['remaining_amount'], 0, ',', '.') ?>
-                  </span>
-                </div>
+                <?php if (($item['source'] ?? 'ONLINE') === 'WALKIN'): ?>
+                  <div class="ticket-meta-item">
+                    <span class="ticket-meta-label">Pelunasan Walk-In (100%)</span>
+                    <span class="ticket-meta-value font-mono" style="color: var(--accent-green-text);">
+                      Rp <?= number_format((float)$item['total_price'], 0, ',', '.') ?><?= !empty($item['payment_method']) ? ' (' . htmlspecialchars((string)$item['payment_method']) . ')' : '' ?>
+                    </span>
+                  </div>
+                  <div class="ticket-meta-item">
+                    <span class="ticket-meta-label">Status Pembayaran</span>
+                    <span class="ticket-meta-value font-mono" style="color: var(--accent-green-text); font-size: 1rem;">
+                      Lunas (Tanpa DP)
+                    </span>
+                  </div>
+                <?php else: ?>
+                  <div class="ticket-meta-item">
+                    <span class="ticket-meta-label">Uang Muka DP 50%</span>
+                    <span class="ticket-meta-value font-mono" style="color: var(--accent-green-text);">
+                      Rp <?= number_format((float)$item['dp_amount'], 0, ',', '.') ?><?= !empty($item['payment_method']) ? ' (' . htmlspecialchars((string)$item['payment_method']) . ')' : '' ?>
+                    </span>
+                  </div>
+                  <div class="ticket-meta-item">
+                    <span class="ticket-meta-label">Sisa Pelunasan di Kasir</span>
+                    <span class="ticket-meta-value font-mono" style="color: <?= $isSettled ? 'var(--accent-green-text)' : 'var(--warning-amber-text)' ?>; font-size: 1rem;">
+                      <?= $isSettled ? 'Rp 0 (Sudah Lunas)' : 'Rp ' . number_format((float)$item['remaining_amount'], 0, ',', '.') ?>
+                    </span>
+                  </div>
+                <?php endif; ?>
               </div>
 
               <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">

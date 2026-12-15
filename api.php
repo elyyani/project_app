@@ -123,17 +123,33 @@ try {
             $hour     = (int)($input['hour'] ?? 8);
             $customer = trim((string)($input['customer_name'] ?? 'Pelanggan Walk-In'));
             $phone    = trim((string)($input['phone_number'] ?? '-'));
-            $isFull   = ($input['payment_option'] ?? 'LUNAS') === 'LUNAS';
+            $method   = strtoupper(trim((string)($input['payment_method'] ?? 'CASH')));
 
-            $walkin = $engine->createWalkIn($courtId, $date, $hour, $customer, $phone, $isFull);
+            $walkin = $engine->createWalkIn($courtId, $date, $hour, $customer, $phone, $method);
             echo json_encode(['success' => true, 'data' => $walkin]);
             break;
 
         case 'search_ticket':
-            $code = trim((string)($_GET['code'] ?? ''));
-            $ticket = $engine->getTicketByCode($code);
+            $code   = trim((string)($_GET['code'] ?? ''));
+            $source = strtoupper(trim((string)($_GET['source'] ?? '')));
+            $validSource = in_array($source, ['ONLINE', 'WALKIN'], true) ? $source : null;
+
+            $ticket = $engine->getTicketByCode($code, $validSource);
             if (!$ticket) {
                 http_response_code(404);
+                if ($validSource !== null) {
+                    $otherSource = ($validSource === 'ONLINE') ? 'WALKIN' : 'ONLINE';
+                    $existsInOther = $engine->getTicketByCode($code, $otherSource);
+                    if ($existsInOther) {
+                        $labelCurrent = ($validSource === 'ONLINE') ? 'Reservasi Online' : 'Reservasi Walk-In';
+                        $labelOther   = ($otherSource === 'ONLINE') ? 'Reservasi Online' : 'Reservasi Walk-In';
+                        echo json_encode([
+                            'success' => false,
+                            'message' => "Kode {$code} adalah booking {$labelOther}, tidak tampil di mode {$labelCurrent}."
+                        ]);
+                        break;
+                    }
+                }
                 echo json_encode(['success' => false, 'message' => "Kode booking {$code} tidak ditemukan."]);
             } else {
                 echo json_encode(['success' => true, 'data' => $ticket]);
@@ -147,8 +163,10 @@ try {
             break;
 
         case 'get_cashier_data':
-            $date = trim((string)($_GET['date'] ?? date('Y-m-d')));
-            $overview = $engine->getCashierOverview($date);
+            $date   = trim((string)($_GET['date'] ?? date('Y-m-d')));
+            $source = strtoupper(trim((string)($_GET['source'] ?? '')));
+            $validSource = in_array($source, ['ONLINE', 'WALKIN'], true) ? $source : null;
+            $overview = $engine->getCashierOverview($date, $validSource);
             echo json_encode(['success' => true, 'data' => $overview]);
             break;
 

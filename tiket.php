@@ -205,18 +205,33 @@ $ticket = $code ? $engine->getTicketByCode($code) : null;
                 <span class="ticket-meta-label">Total Biaya Sewa</span>
                 <span class="ticket-meta-value font-mono">Rp <?= number_format($total, 0, ',', '.') ?></span>
               </div>
-              <div class="ticket-meta-item">
-                <span class="ticket-meta-label">Uang Muka (DP 50%)</span>
-                <span class="ticket-meta-value font-mono" style="color: var(--accent-green-text);">
-                  Rp <?= number_format($dp, 0, ',', '.') ?><?= !empty($ticket['payment_method']) ? ' (' . htmlspecialchars((string)$ticket['payment_method']) . ')' : '' ?>
-                </span>
-              </div>
-              <div class="ticket-meta-item" style="grid-column: 1 / -1; border-top: 1px dashed var(--border-strong); padding-top: 0.75rem;">
-                <span class="ticket-meta-label">Sisa Pelunasan di Kasir</span>
-                <span class="ticket-meta-value font-mono" style="font-size: 1.15rem; color: <?= $isSettled ? 'var(--accent-green-text)' : 'var(--warning-amber-text)' ?>;">
-                  <?= $isSettled ? 'Rp 0 (Sudah Lunas)' : 'Rp ' . number_format($rem, 0, ',', '.') ?>
-                </span>
-              </div>
+              <?php if (($ticket['source'] ?? 'ONLINE') === 'WALKIN'): ?>
+                <div class="ticket-meta-item">
+                  <span class="ticket-meta-label">Pembayaran Walk-In</span>
+                  <span class="ticket-meta-value font-mono" style="color: var(--accent-green-text);">
+                    Rp <?= number_format($total, 0, ',', '.') ?><?= !empty($ticket['payment_method']) ? ' (' . htmlspecialchars((string)$ticket['payment_method']) . ')' : '' ?>
+                  </span>
+                </div>
+                <div class="ticket-meta-item" style="grid-column: 1 / -1; border-top: 1px dashed var(--border-strong); padding-top: 0.75rem;">
+                  <span class="ticket-meta-label">Status Pembayaran</span>
+                  <span class="ticket-meta-value font-mono" style="font-size: 1.15rem; color: var(--accent-green-text);">
+                    Lunas 100% di Kasir (Tanpa DP)
+                  </span>
+                </div>
+              <?php else: ?>
+                <div class="ticket-meta-item">
+                  <span class="ticket-meta-label">Uang Muka (DP 50%)</span>
+                  <span class="ticket-meta-value font-mono" style="color: var(--accent-green-text);">
+                    Rp <?= number_format($dp, 0, ',', '.') ?><?= !empty($ticket['payment_method']) ? ' (' . htmlspecialchars((string)$ticket['payment_method']) . ')' : '' ?>
+                  </span>
+                </div>
+                <div class="ticket-meta-item" style="grid-column: 1 / -1; border-top: 1px dashed var(--border-strong); padding-top: 0.75rem;">
+                  <span class="ticket-meta-label">Sisa Pelunasan di Kasir</span>
+                  <span class="ticket-meta-value font-mono" style="font-size: 1.15rem; color: <?= $isSettled ? 'var(--accent-green-text)' : 'var(--warning-amber-text)' ?>;">
+                    <?= $isSettled ? 'Rp 0 (Sudah Lunas)' : 'Rp ' . number_format($rem, 0, ',', '.') ?>
+                  </span>
+                </div>
+              <?php endif; ?>
             </div>
 
             <div class="no-print" style="display: flex; flex-direction: column; gap: 0.65rem;">
