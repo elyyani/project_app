@@ -94,12 +94,6 @@ for ($i = 0; $i < 7; $i++) {
         <a href="#keunggulan" class="nav-link-item" data-nav="keunggulan">Fasilitas</a>
         <a href="#lapangan" class="nav-link-item" data-nav="lapangan">Lapangan</a>
         <a href="#bookingFlowSection" class="nav-link-item" data-nav="bookingFlowSection">Jadwal &amp; Booking</a>
-        <a href="riwayat.php" class="nav-link-item" data-nav="riwayat">
-          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>
-          </svg>
-          Cek Booking
-        </a>
       </nav>
 
       <div class="header-actions">
@@ -125,7 +119,6 @@ for ($i = 0; $i < 7; $i++) {
       <a href="#keunggulan" class="nav-link-item" data-nav="keunggulan" onclick="toggleMobileMenu()">Fasilitas</a>
       <a href="#lapangan" class="nav-link-item" data-nav="lapangan" onclick="toggleMobileMenu()">Lapangan</a>
       <a href="#bookingFlowSection" class="nav-link-item" data-nav="bookingFlowSection" onclick="toggleMobileMenu()">Jadwal &amp; Booking</a>
-      <a href="riwayat.php" class="nav-link-item" data-nav="riwayat">Cek Booking</a>
     </div>
   </header>
 
@@ -147,9 +140,6 @@ for ($i = 0; $i < 7; $i++) {
         <div class="hero-actions-row">
           <a href="#bookingFlowSection" class="btn-primary-brand">
             Lihat Jadwal Kosong
-          </a>
-          <a href="riwayat.php" class="btn-secondary-outline">
-            Cek Status Booking
           </a>
         </div>
       </div>
@@ -622,69 +612,6 @@ for ($i = 0; $i < 7; $i++) {
     </div>
   </div>
 
-  <!-- MODAL 3: TIKET BERHASIL TERBIT -->
-  <div id="ticketSuccessModal" class="modal-overlay">
-    <div class="modal-box" style="max-width: 490px;">
-      <div class="modal-header">
-        <h3 style="color: var(--accent-green-text);">
-          <svg class="icon-svg-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
-          </svg>
-          Booking Berhasil Dikonfirmasi
-        </h3>
-        <button type="button" class="modal-close-btn" onclick="finishAndReload()" title="Tutup" aria-label="Tutup">
-          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
-          </svg>
-        </button>
-      </div>
-      <div class="modal-body">
-        <div style="display: flex; align-items: center; justify-content: space-between; background: var(--accent-green-bg); border-radius: var(--radius-sm); padding: 0.5rem 0.85rem; margin-bottom: 1rem; font-size: 0.8rem; border: 1px solid var(--accent-green-border);">
-          <span style="font-weight: 700; color: var(--accent-green-text);">Langkah 5 dari 5: Selesai</span>
-          <span style="color: var(--accent-green-text);">E-Tiket Tersimpan di Server</span>
-        </div>
-
-        <div style="background: var(--brand-soft); border: 1px dashed var(--brand-border); border-radius: var(--radius-md); padding: 1.15rem 1rem; text-align: center; margin-bottom: 1.1rem;">
-          <div style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--brand-text); font-weight: 700;">
-            Kode Booking Resmi Anda
-          </div>
-          <div style="margin: 0.5rem 0 0; overflow-x: auto;">
-            <div id="revealedTicketCode" class="font-mono" style="font-size: 1.5rem; font-weight: 700; color: var(--text-main); letter-spacing: 0.06em; white-space: nowrap; display: inline-block;">-</div>
-          </div>
-        </div>
-
-        <div style="background: var(--bg-subtle); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 1rem; margin-bottom: 1rem; font-size: 0.85rem; display: flex; flex-direction: column; gap: 0.6rem;">
-          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 0.45rem;">
-            <span style="color: var(--text-muted); font-size: 0.8rem;">Nama Pemesan</span>
-            <strong id="revealedName" style="color: var(--text-main);">-</strong>
-          </div>
-
-          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 0.45rem;">
-            <span style="color: var(--text-muted); font-size: 0.8rem;">Lapangan &amp; Waktu</span>
-            <strong id="revealedSchedule" style="color: var(--text-main); text-align: right;">-</strong>
-          </div>
-
-          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 0.45rem;">
-            <span style="color: var(--text-muted); font-size: 0.8rem;">Metode Uang Muka</span>
-            <span class="status-badge-settled">QRIS Terverifikasi</span>
-          </div>
-
-          <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 0.15rem;">
-            <div>
-              <div style="color: var(--text-muted); font-size: 0.8rem;">Sisa Pelunasan di Kasir</div>
-              <div style="font-size: 0.72rem; color: var(--text-muted);">Dibayar saat tiba di arena</div>
-            </div>
-            <strong id="revealedRemaining" class="font-mono" style="color: var(--warning-amber-text); font-size: 1.1rem; font-weight: 700;">Rp 0</strong>
-          </div>
-        </div>
-
-        <div style="text-align: center; color: var(--text-secondary); font-size: 0.78rem; line-height: 1.5; padding: 0.65rem 0.85rem; background: var(--bg-card); border-radius: var(--radius-sm); border: 1px solid var(--border);">
-          Simpan atau tangkap layar kode booking ini untuk ditunjukkan kepada kasir saat kedatangan di arena.
-        </div>
-      </div>
-    </div>
-  </div>
-
   <div id="toastContainer" class="toast-container"></div>
 
   <footer class="site-footer">
@@ -1061,9 +988,9 @@ for ($i = 0; $i < 7; $i++) {
         card.innerHTML = `
           <div class="slot-time">${slot.timeLabel}</div>
           <div class="slot-price" style="text-decoration: line-through; opacity: 0.6;">Rp ${slot.price.toLocaleString('id-ID')}</div>
-          <div class="slot-status-text" style="color: var(--danger-red-text);">Terisi (${slot.booking.customer})</div>
+          <div class="slot-status-text" style="color: var(--danger-red-text);">Sudah Terisi</div>
         `;
-        card.onclick = () => showToast(`Slot jam ${slot.timeLabel} telah dibooking oleh ${slot.booking.customer}.`, 'error');
+        card.onclick = () => showToast(`Slot jam ${slot.timeLabel} sudah terisi.`, 'error');
       }
 
       return card;
@@ -1259,39 +1186,12 @@ for ($i = 0; $i < 7; $i++) {
 
         const data = await res.json();
         if (data.success) {
-          showToast('Pembayaran DP 50% berhasil dikonfirmasi.', 'success');
           clearInterval(countdownTimer);
-
-          lastGeneratedBookingCode = data.data.bookingCode;
+          currentLock = null;
           updateStepPills(5);
           closeModal('paymentModal');
-
-          const codeEl = document.getElementById('revealedTicketCode');
-          if (codeEl) codeEl.innerText = data.data.bookingCode;
-
-          const nameEl = document.getElementById('revealedName');
-          if (nameEl) nameEl.innerText = `${name} (${phone})`;
-
-          const schedEl = document.getElementById('revealedSchedule');
-          if (schedEl) schedEl.innerText = `${currentLock.courtName} | ${currentLock.date} Jam ${currentLock.timeLabel}`;
-
-          const remEl = document.getElementById('revealedRemaining');
-          if (remEl) remEl.innerText = `Rp ${currentLock.remainingAmount.toLocaleString('id-ID')}`;
-
-          const btnTicket = document.getElementById('btnOpenDigitalTicket');
-          if (btnTicket) btnTicket.href = `tiket.php?code=${data.data.bookingCode}`;
-
-          const btnHist = document.getElementById('btnViewHistory');
-          if (btnHist) btnHist.href = `riwayat.php?q=${encodeURIComponent(data.data.bookingCode)}`;
-
-          const btnWA = document.getElementById('btnWhatsAppConfirm');
-          if (btnWA && data.data.whatsappUrl) btnWA.href = data.data.whatsappUrl;
-
-          document.getElementById('ticketSuccessModal').classList.add('active');
-
-          currentLock = null;
-          loadSchedule();
-          loadDaysAvailability();
+          showToast('Pembayaran DP 50% berhasil! Membuka E-Tiket resmi...', 'success');
+          window.location.href = `tiket.php?code=${encodeURIComponent(data.data.bookingCode)}`;
         } else {
           showToast(`Gagal: ${data.message}`, 'error');
           btn.disabled = false;
@@ -1302,25 +1202,6 @@ for ($i = 0; $i < 7; $i++) {
         btn.disabled = false;
         btn.innerText = 'Konfirmasi Pembayaran DP 50%';
       }
-    }
-
-    function copyTicketCode() {
-      const code = document.getElementById('revealedTicketCode').innerText;
-      if (code && code !== '-') {
-        navigator.clipboard.writeText(code).then(() => {
-          showToast(`Kode booking ${code} disalin ke clipboard.`, 'success');
-        }).catch(() => {
-          showToast(`Kode booking: ${code}`, 'info');
-        });
-      }
-    }
-
-    function finishAndReload() {
-      closeModal('ticketSuccessModal');
-      document.getElementById('custName').value = '';
-      document.getElementById('custPhone').value = '';
-      loadSchedule();
-      loadDaysAvailability();
     }
   </script>
 </body>

@@ -65,7 +65,6 @@ $searchQuery = trim((string)($_GET['search'] ?? ''));
         <a href="index.php" class="nav-link-item">Jadwal &amp; Booking</a>
         <a href="kasir.php" class="nav-link-item active">Dasbor Kasir POS</a>
         <a href="tiket.php" class="nav-link-item">E-Tiket</a>
-        <a href="riwayat.php" class="nav-link-item">Riwayat Booking</a>
       </nav>
 
       <div class="header-actions">
@@ -90,7 +89,6 @@ $searchQuery = trim((string)($_GET['search'] ?? ''));
       <a href="index.php" class="nav-link-item">Jadwal &amp; Booking</a>
       <a href="kasir.php" class="nav-link-item active">Dasbor Kasir POS</a>
       <a href="tiket.php" class="nav-link-item">E-Tiket</a>
-      <a href="riwayat.php" class="nav-link-item">Riwayat Booking</a>
     </div>
   </header>
 

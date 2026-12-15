@@ -48,12 +48,12 @@ php setup.php
 ### 3. Jalankan Web Server
 Gunakan server bawaan PHP:
 ```bash
-php -S localhost:8000
+php -S localhost:8080
 ```
 Lalu buka browser Anda:
-* **Halaman Booking Pelanggan:** `http://localhost:8000/index.php`
-* **Halaman Kasir POS:** `http://localhost:8000/kasir.php`
-* **Halaman E-Tiket:** `http://localhost:8000/tiket.php`
+* **Halaman Booking Pelanggan:** `http://localhost:8080/index.php`
+* **Halaman Kasir POS:** `http://localhost:8080/kasir.php`
+* **Halaman E-Tiket:** `http://localhost:8080/tiket.php`
 
 ---
 
