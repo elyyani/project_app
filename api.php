@@ -82,24 +82,14 @@ try {
             }
 
             $booking = $engine->confirmOnlineDP($courtId, $date, $hour, $customer, $phone, $token, $method);
-            
-            // Sertakan URL WhatsApp Admin otomatis (Gaya Inos Futsal)
-            $booking['whatsappUrl'] = buildWhatsAppBookingUrl(
-                $booking['bookingCode'],
-                $customer,
-                $booking['courtName'],
-                $date,
-                $booking['timeLabel'],
-                (float)$booking['paidDP']
-            );
 
             echo json_encode(['success' => true, 'data' => $booking]);
             break;
 
         case 'cek_booking':
-            $query = trim((string)($_GET['q'] ?? ''));
-            $res = $engine->getBookingHistory($query);
-            echo json_encode(['success' => true, 'data' => $res]);
+        case 'get_history':
+            http_response_code(403);
+            echo json_encode(['success' => false, 'message' => 'Akses riwayat booking publik dinonaktifkan.']);
             break;
 
         case 'settle_cashier':
@@ -138,12 +128,6 @@ try {
             } else {
                 echo json_encode(['success' => true, 'data' => $ticket]);
             }
-            break;
-
-        case 'get_history':
-            $q = trim((string)($_GET['q'] ?? ''));
-            $history = $engine->getBookingHistory($q);
-            echo json_encode(['success' => true, 'data' => $history]);
             break;
 
         case 'get_cashier_data':

@@ -89,12 +89,6 @@ $ticket = $code ? $engine->getTicketByCode($code) : null;
         <a href="index.php#keunggulan" class="nav-link-item">Fasilitas</a>
         <a href="index.php#lapangan" class="nav-link-item">Lapangan</a>
         <a href="index.php#bookingFlowSection" class="nav-link-item">Jadwal &amp; Booking</a>
-        <a href="riwayat.php" class="nav-link-item">
-          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>
-          </svg>
-          Cek Booking
-        </a>
       </nav>
 
       <div class="header-actions">
@@ -120,7 +114,6 @@ $ticket = $code ? $engine->getTicketByCode($code) : null;
       <a href="index.php#keunggulan" class="nav-link-item">Fasilitas</a>
       <a href="index.php#lapangan" class="nav-link-item">Lapangan</a>
       <a href="index.php#bookingFlowSection" class="nav-link-item">Jadwal &amp; Booking</a>
-      <a href="riwayat.php" class="nav-link-item">Cek Booking</a>
     </div>
   </header>
 
@@ -154,16 +147,8 @@ $ticket = $code ? $engine->getTicketByCode($code) : null;
         $total  = (float)$ticket['total_price'];
         $dp     = (float)$ticket['dp_amount'];
         $rem    = (float)$ticket['remaining_amount'];
-        $waUrl  = buildWhatsAppBookingUrl(
-            $ticket['booking_code'],
-            $ticket['customer_name'],
-            $ticket['court_name'],
-            $ticket['booking_date'],
-            $timeLabel,
-            $dp
-        );
       ?>
-        <div class="ticket-wrapper">
+        <div id="ticketCard" class="ticket-wrapper">
 
           <div class="ticket-header">
             <h2>E-TIKET RESERVASI RESMI</h2>
@@ -219,24 +204,16 @@ $ticket = $code ? $engine->getTicketByCode($code) : null;
               </div>
             </div>
 
-            <div class="no-print" style="display: flex; flex-direction: column; gap: 0.65rem;">
-              <a href="<?= htmlspecialchars($waUrl) ?>" target="_blank" class="btn-wa-action" style="width: 100%;">
+            <div class="no-print" style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
+              <button type="button" id="btnDownloadPdf" class="btn-primary-brand" style="flex: 1;" onclick="downloadTicketPDF('<?= htmlspecialchars($ticket['booking_code'], ENT_QUOTES) ?>')">
                 <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/>
+                  <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
                 </svg>
-                Konfirmasi Jadwal via WhatsApp
+                Unduh PDF
+              </button>
+              <a href="index.php" class="btn-secondary-outline" style="flex: 1;">
+                Kembali ke Beranda
               </a>
-              <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
-                <button type="button" class="btn-primary-brand" style="flex: 1;" onclick="window.print()">
-                  <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>
-                  </svg>
-                  Cetak E-Tiket PDF
-                </button>
-                <a href="index.php" class="btn-secondary-outline" style="flex: 1;">
-                  Kembali ke Beranda
-                </a>
-              </div>
             </div>
 
           </div>
@@ -254,6 +231,7 @@ $ticket = $code ? $engine->getTicketByCode($code) : null;
   </footer>
 
   <script src="js/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script>
     function toggleTheme() {
       const isDark = document.documentElement.classList.contains('dark');
@@ -306,6 +284,57 @@ $ticket = $code ? $engine->getTicketByCode($code) : null;
       const code = document.getElementById('manualTicketInput').value.trim();
       if (code) {
         window.location.href = `tiket.php?code=${encodeURIComponent(code)}`;
+      }
+    }
+
+    async function downloadTicketPDF(bookingCode) {
+      const ticketEl = document.getElementById('ticketCard');
+      const btn = document.getElementById('btnDownloadPdf');
+      if (!ticketEl) return;
+
+      if (typeof html2pdf === 'undefined') {
+        window.print();
+        return;
+      }
+
+      const originalHtml = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Menyiapkan PDF...';
+      }
+
+      try {
+        const opt = {
+          margin: [10, 10, 10, 10],
+          filename: `E-Tiket-${bookingCode || 'FutsalHub'}.pdf`,
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: {
+            scale: 2,
+            useCORS: true,
+            backgroundColor: '#ffffff',
+            ignoreElements: (el) => el.classList && el.classList.contains('no-print'),
+            onclone: (clonedDoc) => {
+              clonedDoc.documentElement.classList.remove('dark');
+              clonedDoc.documentElement.setAttribute('data-theme', 'light');
+              const clonedCard = clonedDoc.getElementById('ticketCard');
+              if (clonedCard) {
+                clonedCard.style.margin = '0 auto';
+                clonedCard.style.boxShadow = 'none';
+              }
+            }
+          },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+
+        await html2pdf().set(opt).from(ticketEl).save();
+      } catch (err) {
+        console.error('Gagal mengunduh PDF:', err);
+        window.print();
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = originalHtml;
+        }
       }
     }
   </script>

@@ -47,9 +47,9 @@ class BookingEngine {
             throw new InvalidArgumentException("Lapangan dengan ID {$courtId} tidak ditemukan.");
         }
 
-        // Ambil semua booking aktif
+        // Ambil semua booking aktif (tanpa mengekspos data pribadi ke jadwal publik)
         $stmtBookings = $this->db->prepare("
-            SELECT booking_code, slot_hour, customer_name, total_price, dp_amount, remaining_amount, status
+            SELECT slot_hour, total_price, status
             FROM bookings
             WHERE court_id = ? AND booking_date = ? AND status != 'CANCELLED'
         ");
@@ -84,8 +84,6 @@ class BookingEngine {
                     'status' => 'BOOKED',
                     'price' => (float)$b['total_price'],
                     'booking' => [
-                        'code' => $b['booking_code'],
-                        'customer' => $b['customer_name'],
                         'status' => $b['status']
                     ]
                 ];
