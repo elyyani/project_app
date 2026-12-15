@@ -79,7 +79,7 @@ function renderSlots() {
       card.innerHTML = `
         <div class="slot-time">${timeLabel}</div>
         <div class="slot-status" style="color: #d97706;">
-          ${isMine ? '🔒 Sedang Anda Pesan' : '⏳ Sedang Diproses'}
+          ${isMine ? 'Sedang Anda Pesan' : 'Sedang Diproses'}
         </div>
         <div class="slot-countdown" id="cd_${courtId}_${hour}">
           Tersisa: ${slotData.remainingSeconds}s
@@ -90,7 +90,7 @@ function renderSlots() {
         card.onclick = () => openCheckoutModal(activeLock);
       } else {
         card.onclick = () => {
-          showToast(`⚠️ RACE CONDITION: Slot ini sedang dikunci oleh pengunjung lain! Tunggu hingga waktu kunci habis.`);
+          showToast(`RACE CONDITION: Slot ini sedang dikunci oleh pengunjung lain. Tunggu hingga waktu kunci habis.`);
         };
       }
     } 
@@ -101,7 +101,7 @@ function renderSlots() {
         <div class="slot-status" style="color: #dc2626;">Terisi (Booked)</div>
       `;
       card.onclick = () => {
-        showToast(`❌ Slot ini sudah dibooking (${slotData.booking.customerName}).`);
+        showToast(`Slot ini sudah dibooking (${slotData.booking.customerName}).`);
       };
     }
 

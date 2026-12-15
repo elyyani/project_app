@@ -53,7 +53,7 @@ function renderTicketUI(b) {
 
   if (isCheckedIn) {
     badgeEl.className = "ticket-badge badge-fully-paid";
-    badgeEl.innerText = "✓ LUNAS & CHECKED-IN";
+    badgeEl.innerText = "LUNAS & CHECKED-IN";
     alertBox.innerHTML = `
       <div style="background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; padding: 0.85rem; border-radius: 6px; font-size: 0.85rem;">
         <strong>Status Valid!</strong> Tiket telah diverifikasi di meja kasir. Selamat bermain!
@@ -61,7 +61,7 @@ function renderTicketUI(b) {
     `;
   } else {
     badgeEl.className = "ticket-badge badge-partially-paid";
-    badgeEl.innerText = "⏳ DP LUNAS (50%) - BELUM LUNAS";
+    badgeEl.innerText = "DP LUNAS (50%) - BELUM LUNAS";
     alertBox.innerHTML = `
       <div style="background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #f59e0b; color: #92400e; padding: 0.85rem; border-radius: 6px; font-size: 0.85rem;">
         <strong>Perhatian Penting:</strong> Uang muka 50% berhasil dibayarkan. Tunjukkan QR Code ini kepada kasir saat tiba di lokasi untuk melunasi sisa tagihan <strong>Rp ${b.remainingAmount.toLocaleString('id-ID')}</strong> (Tunai/QRIS Kasir) sebelum masuk lapangan.

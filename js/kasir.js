@@ -68,7 +68,7 @@ function refreshCashierView() {
       </td>
       <td>
         <span class="ticket-badge ${isCheckedIn ? 'badge-fully-paid' : 'badge-partially-paid'}">
-          ${isCheckedIn ? '✓ CHECKED-IN' : '⏳ DP LUNAS (50%)'}
+          ${isCheckedIn ? 'CHECKED-IN' : 'DP LUNAS (50%)'}
         </span>
       </td>
       <td>
@@ -120,17 +120,17 @@ function loadBookingForSettlement(bookingCode) {
   if (b.status === "CHECKED_IN" || b.status === "FULLY_PAID") {
     actionBox.innerHTML = `
       <div style="background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; padding: 0.75rem; border-radius: 6px; font-weight: 600; text-align: center;">
-        ✓ Pelanggan ini sudah lunas & check-in pada: ${new Date(b.checkedInAt).toLocaleTimeString('id-ID')}
+        Pelanggan ini sudah lunas & check-in pada: ${new Date(b.checkedInAt).toLocaleTimeString('id-ID')}
       </div>
     `;
   } else {
     actionBox.innerHTML = `
       <div style="display: flex; gap: 0.5rem; margin-top: 0.75rem;">
         <button class="btn btn-accent" onclick="executeSettlement('${b.bookingCode}', 'CASH')">
-          💵 Terima Tunai (Rp ${b.remainingAmount.toLocaleString('id-ID')})
+          Terima Tunai (Rp ${b.remainingAmount.toLocaleString('id-ID')})
         </button>
         <button class="btn btn-primary" onclick="executeSettlement('${b.bookingCode}', 'QRIS_KASIR')">
-          📱 Terima QRIS Kasir (Rp ${b.remainingAmount.toLocaleString('id-ID')})
+          Terima QRIS Kasir (Rp ${b.remainingAmount.toLocaleString('id-ID')})
         </button>
       </div>
     `;
@@ -145,7 +145,7 @@ function executeSettlement(bookingCode, method) {
     return;
   }
 
-  alert(`✓ Pelunasan sisa tagihan 50% berhasil dicatat via ${method}! Status: CHECKED-IN.`);
+  alert(`Pelunasan sisa tagihan 50% berhasil dicatat via ${method}. Status: CHECKED-IN.`);
   loadBookingForSettlement(bookingCode);
   refreshCashierView();
 }
@@ -170,7 +170,7 @@ function submitWalkInBooking() {
     return;
   }
 
-  alert(`✓ Reservasi Walk-In berhasil dibuat!\nKode Booking: ${res.booking.bookingCode}\nStatus: ${res.booking.status}`);
+  alert(`Reservasi Walk-In berhasil dibuat.\nKode Booking: ${res.booking.bookingCode}\nStatus: ${res.booking.status}`);
   document.getElementById("walkinCustName").value = "";
   document.getElementById("walkinCustPhone").value = "";
   refreshCashierView();
