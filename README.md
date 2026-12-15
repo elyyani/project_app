@@ -1,101 +1,145 @@
-# ⚽ FutsalHub Arena — Sistem Pemesanan & POS Kasir Lapangan (Single-Venue)
-**Arsitektur:** PHP Native 8+, MySQL InnoDB (ACID & Distributed Row-Locking), Vanilla JS & Pure CSS
+# ⚽ FutsalHub Arena — Sistem Pemesanan dan POS Kasir Lapangan Futsal
 
----
+**Arsitektur:** PHP Native 8+, MySQL InnoDB, Vanilla JavaScript, dan Pure CSS.
 
-## 📌 Ringkasan Sistem
-**FutsalHub Arena** adalah platform reservasi dan manajemen kasir meja depan untuk venue lapangan futsal mandiri (*Single-Venue*) yang memiliki 2 lapangan:
-1. **Lapangan 1 (Vinyl Indoor):** Lantai vinyl standar turnamen (Reguler Rp 120.000 / Peak Rp 160.000).
-2. **Lapangan 2 (Rumput Sintetis):** Rumput sintetis peredam kejut (Reguler Rp 130.000 / Peak Rp 170.000).
-*Jam Peak:* Dimulai dari pukul 16:00 hingga 24:00.
+## 📌 Deskripsi Project
 
----
+**FutsalHub Arena** merupakan aplikasi berbasis web untuk mengelola pemesanan lapangan futsal dan transaksi kasir pada satu lokasi venue (*Single-Venue*).
 
-## 🏛️ Tiga Halaman Utama (3-Screen Ecosystem)
+Sistem ini menyediakan layanan pemesanan lapangan secara online, pengelolaan reservasi langsung (*Walk-In*), pembayaran uang muka (DP), pelunasan transaksi, serta validasi tiket pelanggan.
 
-1. **`index.php` (Jadwal & Booking Portal):**
-   * Menampilkan kalender 16 slot jam per hari (08:00 - 24:00, durasi 1 jam / slot).
-   * **Mekanisme Kunci Slot 5 Menit (TTL 300 Detik):** Begitu pelanggan mengklik slot kosong, slot terkunci kuning khusus untuk pelanggan tersebut dengan hitung mundur 5 menit.
-   * **Simulasi Payment Gateway DP 50%:** Pelanggan membayar uang muka 50% secara daring via QRIS dinamis.
-   * **Tombol Uji Race Condition:** Mensimulasikan dua permintaan simultan yang berebut slot yang sama untuk membuktikan proteksi *Pessimistic Locking* di sistem terdistribusi.
+Aplikasi memiliki dua lapangan dengan jenis lantai dan tarif yang berbeda:
 
-2. **`kasir.php` (Dasbor Kasir & POS Lapangan):**
-   * **Kartu Statistik Kas & Shift:** Menampilkan Total Booking, Penerimaan DP Online (50%), Pelunasan Kasir, dan Total Kas Masuk.
-   * **Validasi E-Tiket & Pelunasan 50%:** Memasukkan kode booking pelanggan yang tiba di lapangan untuk menagih sisa 50% (Tunai / QRIS Kasir) dan mengubah status menjadi *Lunas / Checked-In*.
-   * **Pencatatan Reservasi Walk-In:** Kasir dapat mendaftarkan tim yang datang langsung di lokasi dengan opsi bayar langsung lunas atau DP 50%.
-   * **Tabel Jadwal Lapangan Real-Time:** Menampilkan seluruh pesanan hari ini lengkap dengan badge status dan aksi kasir.
+| Lapangan | Jenis Lantai | Reguler | Peak |
+|---|---|---:|---:|
+| Lapangan 1 | Vinyl Indoor | Rp120.000 | Rp160.000 |
+| Lapangan 2 | Rumput Sintetis | Rp130.000 | Rp170.000 |
 
-3. **`tiket.php` (E-Tiket Digital Pelanggan):**
-   * Menerbitkan tiket digital resmi dengan QR Code dinamis (`qrcode.min.js`).
-   * Menampilkan rincian sewa, DP yang sudah lunas, sisa pelunasan di kasir, dan tombol cetak PDF (*Driverless Print*).
-   * Terdapat tombol pintas menuju kasir untuk mempercepat validasi check-in.
+**Jam operasional:** 08.00–24.00 WIB.
 
----
+**Jam Peak:** 16.00–24.00 WIB.
+
+## 🏛️ Fitur Utama Sistem
+
+### 1. Halaman Booking Pelanggan (`index.php`)
+- Menampilkan jadwal ketersediaan dua lapangan futsal.
+- Menyediakan 16 slot waktu dengan durasi satu jam.
+- Mengunci slot yang dipilih selama 5 menit.
+- Menampilkan countdown waktu penguncian slot.
+- Simulasi pembayaran DP sebesar 50%.
+- Mencegah pemesanan ganda menggunakan mekanisme database locking.
+- Menyediakan fitur simulasi pengujian Race Condition.
+
+### 2. Halaman Kasir (`kasir.php`)
+- Menampilkan statistik total booking dan penerimaan transaksi.
+- Menampilkan penerimaan DP online, pelunasan kasir, dan total kas masuk.
+- Memvalidasi kode booking pelanggan.
+- Memproses pelunasan pembayaran melalui tunai atau QRIS.
+- Mengubah status transaksi menjadi lunas dan melakukan check-in.
+- Mencatat reservasi pelanggan Walk-In.
+- Menyediakan pilihan pembayaran langsung lunas atau DP 50%.
+- Menampilkan jadwal pemesanan lapangan secara real-time.
+
+### 3. Halaman E-Tiket (`tiket.php`)
+- Menampilkan bukti reservasi digital pelanggan.
+- Menghasilkan QR Code untuk identifikasi tiket.
+- Menampilkan informasi lapangan, jadwal, dan kode booking.
+- Menampilkan nominal DP dan sisa pembayaran.
+- Menyediakan fitur cetak tiket melalui browser.
+- Menyediakan akses menuju halaman kasir untuk proses validasi.
+
+## 🔐 Mekanisme Sistem
+
+- **Slot Locking:** Mengunci slot sementara selama 300 detik.
+- **Payment Simulation:** Mensimulasikan pembayaran DP online sebesar 50%.
+- **Database Transaction:** Menggunakan transaksi database untuk menjaga konsistensi data.
+- **Pessimistic Locking:** Menggunakan mekanisme penguncian baris database untuk mencegah dua pelanggan memperoleh slot yang sama.
+- **POS Transaction:** Mengelola pembayaran DP, pelunasan, dan reservasi Walk-In.
+
+## 🛠️ Teknologi yang Digunakan
+
+| Teknologi | Kegunaan |
+|---|---|
+| PHP Native 8+ | Backend aplikasi |
+| MySQL InnoDB | Database |
+| PDO | Koneksi database |
+| HTML5 | Struktur halaman |
+| Pure CSS | Tampilan antarmuka |
+| Vanilla JavaScript | Interaksi pengguna |
+| QR Code | Identifikasi tiket digital |
 
 ## 🚀 Cara Menjalankan Aplikasi
 
-### 1. Nyalakan MySQL
-Pastikan service MySQL aktif (misalnya melalui **XAMPP**, **Laragon**, atau MySQL Service).
+### 1. Persiapan
+Pastikan sudah menginstal:
+- PHP 8 atau lebih baru.
+- MySQL melalui XAMPP atau Laragon.
+- Web browser.
 
-### 2. Inisialisasi Database (1-Klik)
-Jalankan perintah ini di PowerShell / Terminal:
+### 2. Menjalankan MySQL
+Aktifkan Apache (jika menggunakan XAMPP) dan MySQL melalui XAMPP Control Panel.
+
+### 3. Inisialisasi Database
+
+Buka terminal pada direktori project:
+
 ```bash
 cd E:\Download\project_booking
 php setup.php
 ```
-*(Atau buka `http://localhost/project_booking/setup.php` di peramban browser).*
 
-### 3. Jalankan Web Server
-Gunakan server bawaan PHP:
+Alternatifnya, buka:
+
+```text
+http://localhost/project_booking/setup.php
+```
+
+### 4. Menjalankan Web Server
+
 ```bash
 php -S localhost:8080
 ```
-Lalu buka browser Anda:
-* **Halaman Booking Pelanggan:** `http://localhost:8080/index.php`
-* **Halaman Kasir POS:** `http://localhost:8080/kasir.php`
-* **Halaman E-Tiket:** `http://localhost:8080/tiket.php`
 
----
+### 5. Mengakses Aplikasi
 
-## 🧪 Alur Pengujian Fitur (CRUD & Sistem Terdistribusi)
+| Halaman | URL |
+|---|---|
+| Booking Pelanggan | http://localhost:8080/index.php |
+| Dashboard Kasir | http://localhost:8080/kasir.php |
+| E-Tiket | http://localhost:8080/tiket.php |
 
-1. **Uji Kunci Slot (5 Menit Lock):**
-   * Di `index.php`, klik salah satu slot hijau (misal jam 19:00).
-   * Slot seketika berubah menjadi warna kuning (*Dikunci 5 Menit*) dengan countdown timer berjalan mundur. Buka tab baru di browser lain, slot tersebut akan terkunci bagi pengunjung lain.
-2. **Uji Simulasi Race Condition:**
-   * Klik tombol **"🧪 Uji Simulasi Race Condition"** di bagian atas `index.php`.
-   * Sistem akan menjalankan simulasi 2 user di PHP yang berebut slot yang sama di milidetik bersamaan. User A akan sukses mengunci slot, sedangkan User B akan ditolak (*Race Condition Prevented*).
-3. **Uji Pembayaran DP 50% (Online):**
-   * Isi nama pemesan (misal: *Arya - FC Garuda*), klik *"Bayar DP 50% Sekarang"*.
-   * Klik tombol simulasi bayar berhasil. Slot berubah menjadi merah (*Booked / Terisi*) dan Anda otomatis diarahkan ke `tiket.php`.
-4. **Uji Pelunasan Kasir:**
-   * Salin kode booking dari e-tiket, buka `kasir.php`.
-   * Tempelkan kode booking di kolom pencarian lalu klik *"Cari"*.
-   * Klik tombol *"💵 Lunasi Tunai (Cash)"*. Status pesanan berubah menjadi Lunas dan omzet kasir bertambah.
-5. **Uji Booking Walk-In:**
-   * Di `kasir.php`, isi form Reservasi Walk-In (pilih lapangan, jam, nama tim), klik *"Catat Booking Walk-In"*. Jadwal langsung terisi merah di kalender.
+## 🧪 Skenario Pengujian
 
----
+1. **Pengujian Slot Locking:** Memastikan slot yang dipilih terkunci selama lima menit dan tidak dapat dipilih pelanggan lain.
+2. **Pengujian Race Condition:** Memastikan hanya satu permintaan yang berhasil mendapatkan slot ketika dua pengguna melakukan pemesanan secara bersamaan.
+3. **Pengujian Pembayaran DP:** Memastikan pembayaran uang muka sebesar 50% tercatat dengan benar.
+4. **Pengujian E-Tiket:** Memastikan kode booking dan QR Code berhasil ditampilkan.
+5. **Pengujian Pelunasan:** Memastikan kasir dapat memproses sisa pembayaran dan memperbarui status booking.
+6. **Pengujian Walk-In:** Memastikan kasir dapat mencatat pemesanan langsung dan jadwal lapangan diperbarui.
 
-## 📁 Struktur Berkas
+## 📁 Struktur Folder Project
 
-```
+```text
 project_booking/
-├── config.php          # Konfigurasi venue FutsalHub, tarif, dan jam operasional
-├── Database.php        # Koneksi PDO Singleton dengan mode ACID InnoDB
-├── setup.php           # Installer & database migrator otomatis
-├── api.php             # REST API backend engine untuk locking & CRUD transaksi
-├── index.php           # Halaman Jadwal & Booking Pelanggan (08:00 - 24:00)
-├── kasir.php           # Halaman Dasbor Kasir POS & Reservasi Walk-In
-├── tiket.php           # Halaman E-Tiket Digital Pelanggan (QR Code)
+├── config.php
+├── Database.php
+├── setup.php
+├── api.php
+├── index.php
+├── kasir.php
+├── tiket.php
 ├── css/
-│   └── style.css       # Stylesheet murni (Pure CSS modern & responsif)
+│   └── style.css
 ├── js/
-│   ├── booking.js      # Logika interaktif kalender, grid slot, modal checkout
-│   ├── kasir.js        # Logika dasbor kasir, validasi pelunasan, walk-in
-│   ├── tiket.js        # Logika render QR Code dan e-tiket
-│   ├── store.js        # Data engine sinkronisasi multi-tab & bridge ke api.php
-│   └── qrcode.min.js   # Generator QR Code kanvas
-├── PRD_FutsalHub_Arena.docx # Dokumen Word resmi PRD FutsalHub Arena
-└── PRD_FutsalHub_Arena.md   # Dokumen Markdown PRD FutsalHub Arena
+│   ├── booking.js
+│   ├── kasir.js
+│   ├── tiket.js
+│   ├── store.js
+│   └── qrcode.min.js
+├── PRD_FutsalHub_Arena.docx
+└── PRD_FutsalHub_Arena.md
 ```
+
+## 🎯 Tujuan Pengembangan
+
+FutsalHub Arena dikembangkan untuk membantu pengelolaan pemesanan dan transaksi lapangan futsal secara terintegrasi, mengurangi risiko pemesanan ganda, mempermudah pencatatan pembayaran, serta meningkatkan efisiensi pelayanan pelanggan dan operasional kasir.
