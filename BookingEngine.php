@@ -389,23 +389,44 @@ class BookingEngine {
      * Pendaftaran reservasi walk-in langsung di meja kasir (langsung lunas 100%, tanpa DP).
      */
     public function createWalkIn(int $courtId, string $date, int $hour, string $customer, string $phone, string $paymentMethod = 'CASH'): array {
+        if ($hour < OPERATING_HOUR_START || $hour >= OPERATING_HOUR_END) {
+            throw new InvalidArgumentException("Jam di luar rentang operasional.");
+        }
+
         $paymentMethod = in_array($paymentMethod, ['CASH', 'QRIS_KASIR'], true) ? $paymentMethod : 'CASH';
 
         $this->db->beginTransaction();
         try {
             $stmtCheck = $this->db->prepare("
-                SELECT id FROM bookings 
+                SELECT id, customer_name FROM bookings 
                 WHERE court_id = ? AND booking_date = ? AND slot_hour = ? AND status != 'CANCELLED'
                 FOR UPDATE
             ");
             $stmtCheck->execute([$courtId, $date, $hour]);
-            if ($stmtCheck->fetch()) {
-                throw new RuntimeException("Slot jam tersebut sudah terisi!");
+            if ($existingBook = $stmtCheck->fetch()) {
+                throw new RuntimeException("Slot jam tersebut sudah terisi oleh {$existingBook['customer_name']}!");
             }
 
-            $stmtCourt = $this->db->prepare("SELECT * FROM courts WHERE id = ?");
+            // Cek apakah slot sedang dikunci pemesan online (masa tunggu DP 5 menit)
+            $stmtCheckLock = $this->db->prepare("
+                SELECT locked_by, TIMESTAMPDIFF(SECOND, NOW(), expires_at) AS remaining_seconds
+                FROM slot_locks
+                WHERE court_id = ? AND booking_date = ? AND slot_hour = ? AND expires_at > NOW()
+                FOR UPDATE
+            ");
+            $stmtCheckLock->execute([$courtId, $date, $hour]);
+            if ($activeLock = $stmtCheckLock->fetch()) {
+                throw new RuntimeException(
+                    "Slot sedang dikunci oleh pemesan online! Sisa waktu kunci: {$activeLock['remaining_seconds']} detik."
+                );
+            }
+
+            $stmtCourt = $this->db->prepare("SELECT * FROM courts WHERE id = ? AND is_active = 1");
             $stmtCourt->execute([$courtId]);
             $court = $stmtCourt->fetch();
+            if (!$court) {
+                throw new RuntimeException("Lapangan dengan ID {$courtId} tidak ditemukan atau nonaktif.");
+            }
 
             $rate = ($hour >= PEAK_HOUR_START) ? (float)$court['peak_rate'] : (float)$court['off_peak_rate'];
             $paidAmt = $rate;
@@ -444,8 +465,9 @@ class BookingEngine {
                 "Walk-In langsung lunas Rp " . number_format($paidAmt) . " ({$paymentMethod}) untuk {$bookingCode}."
             ]);
 
-            // Hapus lock jika ada
-            $this->db->prepare("DELETE FROM slot_locks WHERE court_id = ? AND booking_date = ? AND slot_hour = ?")->execute([$courtId, $date, $hour]);
+            // Bersihkan lock yang sudah kedaluwarsa di slot ini jika masih tersisa
+            $this->db->prepare("DELETE FROM slot_locks WHERE court_id = ? AND booking_date = ? AND slot_hour = ? AND expires_at <= NOW()")
+                     ->execute([$courtId, $date, $hour]);
 
             $this->db->commit();
             return [

@@ -318,7 +318,14 @@ $ticket = $code ? $engine->getTicketByCode($code) : null;
         btn.textContent = 'Menyiapkan PDF...';
       }
 
+      const prevScrollX = window.scrollX || window.pageXOffset || 0;
+      const prevScrollY = window.scrollY || window.pageYOffset || 0;
+      const prevScrollBehavior = document.documentElement.style.scrollBehavior;
+
       try {
+        document.documentElement.style.scrollBehavior = 'auto';
+        window.scrollTo(0, 0);
+
         const opt = {
           margin: [10, 10, 10, 10],
           filename: `E-Tiket-${bookingCode || 'FutsalHub'}.pdf`,
@@ -327,18 +334,45 @@ $ticket = $code ? $engine->getTicketByCode($code) : null;
             scale: 2,
             useCORS: true,
             backgroundColor: '#ffffff',
+            scrollX: 0,
+            scrollY: 0,
             ignoreElements: (el) => el.classList && el.classList.contains('no-print'),
             onclone: (clonedDoc) => {
               clonedDoc.documentElement.classList.remove('dark');
               clonedDoc.documentElement.setAttribute('data-theme', 'light');
+              clonedDoc.documentElement.style.colorScheme = 'light';
+              if (clonedDoc.body) {
+                clonedDoc.body.style.background = '#ffffff';
+              }
+
+              const overlay = clonedDoc.querySelector('.html2pdf__overlay');
+              if (overlay) {
+                overlay.style.bottom = 'auto';
+                overlay.style.height = 'auto';
+                overlay.style.overflow = 'visible';
+              }
+
+              const container = clonedDoc.querySelector('.html2pdf__container');
+              if (container) {
+                container.style.margin = '0 auto';
+              }
+
               const clonedCard = clonedDoc.getElementById('ticketCard');
               if (clonedCard) {
+                clonedCard.querySelectorAll('.no-print').forEach((el) => el.remove());
                 clonedCard.style.margin = '0 auto';
                 clonedCard.style.boxShadow = 'none';
+                clonedCard.style.maxWidth = '620px';
+
+                const metaGrid = clonedCard.querySelector('.ticket-meta-grid');
+                if (metaGrid) {
+                  metaGrid.style.gridTemplateColumns = 'repeat(2, 1fr)';
+                }
               }
             }
           },
-          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+          pagebreak: { mode: ['avoid-all'] }
         };
 
         await html2pdf().set(opt).from(ticketEl).save();
@@ -346,6 +380,8 @@ $ticket = $code ? $engine->getTicketByCode($code) : null;
         console.error('Gagal mengunduh PDF:', err);
         window.print();
       } finally {
+        window.scrollTo(prevScrollX, prevScrollY);
+        document.documentElement.style.scrollBehavior = prevScrollBehavior;
         if (btn) {
           btn.disabled = false;
           btn.innerHTML = originalHtml;

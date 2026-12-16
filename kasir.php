@@ -199,7 +199,7 @@ $searchQuery = trim((string)($_GET['search'] ?? ''));
           <div style="display: flex; flex-direction: column; gap: 0.85rem;">
             <div class="control-group">
               <label class="control-label" for="walkinCourt">Pilih Lapangan</label>
-              <select id="walkinCourt" class="select-input">
+              <select id="walkinCourt" class="select-input" onchange="loadWalkinSchedule()">
                 <?php foreach ($courts as $c): ?>
                   <option value="<?= $c['id'] ?>" data-offpeak="<?= (float)$c['off_peak_rate'] ?>" data-peak="<?= (float)$c['peak_rate'] ?>"><?= htmlspecialchars($c['name']) ?></option>
                 <?php endforeach; ?>
@@ -207,12 +207,15 @@ $searchQuery = trim((string)($_GET['search'] ?? ''));
             </div>
 
             <div class="control-group">
-              <label class="control-label" for="walkinHour">Pilih Jam</label>
-              <select id="walkinHour" class="select-input">
+              <label class="control-label" for="walkinHour">Pilih Jam Tersedia</label>
+              <select id="walkinHour" class="select-input" onchange="updateWalkinSlotSummary()">
                 <?php for ($h = OPERATING_HOUR_START; $h < OPERATING_HOUR_END; $h++): ?>
                   <option value="<?= $h ?>"><?= sprintf('%02d:00 - %02d:00', $h, $h + 1) ?></option>
                 <?php endfor; ?>
               </select>
+              <div id="walkinSlotSummary" style="margin-top: 0.35rem; font-size: 0.76rem; color: var(--text-muted);">
+                Memuat ketersediaan slot real-time...
+              </div>
             </div>
 
             <div class="control-group">
@@ -225,9 +228,18 @@ $searchQuery = trim((string)($_GET['search'] ?? ''));
               <input type="tel" id="walkinCustPhone" class="text-input" placeholder="08xxxxxxxxxx">
             </div>
 
-            <button type="button" class="btn-primary-brand" onclick="openWalkInPaymentModal()" style="margin-top: 0.35rem; width: 100%;">
+            <button type="button" id="btnOpenWalkinModal" class="btn-primary-brand" onclick="openWalkInPaymentModal()" style="margin-top: 0.35rem; width: 100%;">
               Pesan Sekarang
             </button>
+
+            <div id="walkinLastResult" style="display: none; background: var(--accent-green-bg); border: 1px solid var(--accent-green-border); border-radius: var(--radius-md); padding: 0.85rem; font-size: 0.82rem; color: var(--accent-green-text);">
+              <div style="font-weight: 700; margin-bottom: 0.35rem;">
+                Booking Walk-In Berhasil: <span id="walkinLastCode" class="font-mono">-</span>
+              </div>
+              <a id="walkinLastTicketLink" href="#" target="_blank" class="btn-secondary-outline btn-table-sm" style="display: inline-flex;">
+                Buka / Cetak E-Tiket
+              </a>
+            </div>
           </div>
         </div>
 
@@ -389,6 +401,7 @@ $searchQuery = trim((string)($_GET['search'] ?? ''));
     let activeKasirMode = 'ONLINE';
     let selectedWalkinPayMethod = 'CASH';
     let pendingWalkinDraft = null;
+    let walkinScheduleSlots = [];
 
     document.addEventListener('DOMContentLoaded', () => {
       const currentTheme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
@@ -504,6 +517,101 @@ $searchQuery = trim((string)($_GET['search'] ?? ''));
         }
       } catch (e) {
         console.error("Gagal memuat data kasir:", e);
+      }
+
+      if (activeKasirMode === 'WALKIN') {
+        loadWalkinSchedule();
+      }
+    }
+
+    async function loadWalkinSchedule() {
+      const courtSel = document.getElementById('walkinCourt');
+      const dateInput = document.getElementById('kasirDateFilter');
+      const hourSel = document.getElementById('walkinHour');
+      const summaryEl = document.getElementById('walkinSlotSummary');
+      const openBtn = document.getElementById('btnOpenWalkinModal');
+      if (!courtSel || !dateInput || !hourSel) return;
+
+      const courtId = courtSel.value;
+      const date = dateInput.value;
+      const previousHour = hourSel.value;
+
+      try {
+        const res = await fetch(`api.php?action=get_schedule&court_id=${encodeURIComponent(courtId)}&date=${encodeURIComponent(date)}`);
+        const result = await res.json();
+        if (!result.success || !result.data || !Array.isArray(result.data.slots)) {
+          return;
+        }
+
+        walkinScheduleSlots = result.data.slots;
+        hourSel.innerHTML = '';
+
+        let availableCount = 0;
+        let firstAvailableHour = null;
+        let previousIsAvailable = false;
+
+        walkinScheduleSlots.forEach((slot) => {
+          const opt = document.createElement('option');
+          opt.value = String(slot.hour);
+
+          if (slot.status === 'AVAILABLE') {
+            availableCount++;
+            if (firstAvailableHour === null) firstAvailableHour = String(slot.hour);
+            if (String(slot.hour) === previousHour) previousIsAvailable = true;
+
+            const tierLabel = slot.isPeak ? 'Peak' : 'Reguler';
+            opt.textContent = `${slot.timeLabel} — Tersedia (${tierLabel}: Rp ${Number(slot.price).toLocaleString('id-ID')})`;
+          } else if (slot.status === 'LOCKED') {
+            const remSec = slot.lock && typeof slot.lock.remainingSeconds !== 'undefined' ? slot.lock.remainingSeconds : 0;
+            opt.disabled = true;
+            opt.textContent = `${slot.timeLabel} — Dikunci Pemesan Online (${remSec} dtk)`;
+          } else {
+            opt.disabled = true;
+            opt.textContent = `${slot.timeLabel} — Sudah Terisi`;
+          }
+
+          hourSel.appendChild(opt);
+        });
+
+        if (previousIsAvailable) {
+          hourSel.value = previousHour;
+        } else if (firstAvailableHour !== null) {
+          hourSel.value = firstAvailableHour;
+        }
+
+        if (openBtn) {
+          openBtn.disabled = (availableCount === 0);
+        }
+
+        updateWalkinSlotSummary();
+      } catch (e) {
+        if (summaryEl) {
+          summaryEl.textContent = 'Gagal sinkronisasi jadwal slot.';
+          summaryEl.style.color = 'var(--danger-red-text)';
+        }
+      }
+    }
+
+    function updateWalkinSlotSummary() {
+      const hourSel = document.getElementById('walkinHour');
+      const summaryEl = document.getElementById('walkinSlotSummary');
+      if (!hourSel || !summaryEl || !walkinScheduleSlots.length) return;
+
+      const availableCount = walkinScheduleSlots.filter((s) => s.status === 'AVAILABLE').length;
+      const selectedHour = parseInt(hourSel.value, 10);
+      const selectedSlot = walkinScheduleSlots.find((s) => s.hour === selectedHour);
+
+      if (availableCount === 0) {
+        summaryEl.style.color = 'var(--danger-red-text)';
+        summaryEl.textContent = 'Semua 16 slot pada tanggal & lapangan ini sudah penuh / terkunci.';
+        return;
+      }
+
+      summaryEl.style.color = 'var(--text-muted)';
+      if (selectedSlot && selectedSlot.status === 'AVAILABLE') {
+        summaryEl.textContent = `Tersedia ${availableCount} dari ${walkinScheduleSlots.length} slot • Tarif jam ini: Rp ${Number(selectedSlot.price).toLocaleString('id-ID')} (tersambung ke web user)`;
+      } else {
+        summaryEl.textContent = `Tersedia ${availableCount} dari ${walkinScheduleSlots.length} slot (tersambung ke web user)`;
       }
     }
 
@@ -679,10 +787,25 @@ $searchQuery = trim((string)($_GET['search'] ?? ''));
       const offPeak = parseFloat(opt ? opt.getAttribute('data-offpeak') : 0);
       const peak = parseFloat(opt ? opt.getAttribute('data-peak') : 0);
 
-      const hour = parseInt(document.getElementById('walkinHour').value, 10);
+      const hourVal = document.getElementById('walkinHour').value;
+      const hour = parseInt(hourVal, 10);
       const name = document.getElementById('walkinCustName').value.trim();
       const phone = document.getElementById('walkinCustPhone').value.trim();
       const date = document.getElementById('kasirDateFilter').value;
+
+      if (!hourVal || Number.isNaN(hour)) {
+        showToast('Tidak ada slot jam yang tersedia pada tanggal ini.', 'warning');
+        return;
+      }
+
+      if (walkinScheduleSlots.length > 0) {
+        const matchedSlot = walkinScheduleSlots.find((s) => s.hour === hour);
+        if (!matchedSlot || matchedSlot.status !== 'AVAILABLE') {
+          showToast('Slot jam tersebut baru saja terisi atau sedang dikunci pemesan online.', 'error');
+          loadWalkinSchedule();
+          return;
+        }
+      }
 
       if (!name) {
         showToast('Nama pelanggan walk-in wajib diisi.', 'warning');
@@ -690,8 +813,9 @@ $searchQuery = trim((string)($_GET['search'] ?? ''));
         return;
       }
 
+      const matchedSlot = walkinScheduleSlots.find((s) => s.hour === hour);
       const peakStartHour = <?= (int)PEAK_HOUR_START ?>;
-      const totalAmount = (hour >= peakStartHour) ? peak : offPeak;
+      const totalAmount = matchedSlot ? Number(matchedSlot.price) : ((hour >= peakStartHour) ? peak : offPeak);
       const startH = String(hour).padStart(2, '0') + ':00';
       const endH = String(hour + 1).padStart(2, '0') + ':00';
 
@@ -789,9 +913,20 @@ $searchQuery = trim((string)($_GET['search'] ?? ''));
           showToast(`Walk-In lunas (${selectedWalkinPayMethod === 'QRIS_KASIR' ? 'QRIS' : 'Cash'}). Kode: ${data.data.bookingCode}`, 'success');
           document.getElementById('walkinCustName').value = '';
           document.getElementById('walkinCustPhone').value = '';
+
+          const lastBox = document.getElementById('walkinLastResult');
+          const lastCode = document.getElementById('walkinLastCode');
+          const lastLink = document.getElementById('walkinLastTicketLink');
+          if (lastBox && lastCode && lastLink) {
+            lastCode.textContent = data.data.bookingCode;
+            lastLink.href = `tiket.php?code=${encodeURIComponent(data.data.bookingCode)}`;
+            lastBox.style.display = 'block';
+          }
+
           loadCashierData();
         } else {
           showToast(`Gagal: ${data.message}`, 'error');
+          loadCashierData();
         }
       } catch (e) {
         showToast('Gagal mencatat booking walk-in.', 'error');
