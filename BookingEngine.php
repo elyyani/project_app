@@ -219,8 +219,7 @@ class BookingEngine {
                     'hour' => $hour,
                     'timeLabel' => sprintf('%02d:00 - %02d:00', $hour, $hour + 1),
                     'totalPrice' => $rate,
-                    'dpAmount' => $rate * MIN_DP_PERCENTAGE,
-                    'remainingAmount' => $rate * (1 - MIN_DP_PERCENTAGE),
+                    'payAmount' => $rate * PAYMENT_PERCENTAGE,
                     'lockedBy' => $clientToken,
                     'remainingSeconds' => SLOT_LOCK_TTL_SECONDS
                 ]
@@ -246,9 +245,9 @@ class BookingEngine {
     }
 
     /**
-     * Konfirmasi pembayaran DP 50% via online gateway.
+     * Konfirmasi pembayaran lunas (100%) via online gateway.
      */
-    public function confirmOnlineDP(int $courtId, string $date, int $hour, string $customer, string $phone, string $clientToken, string $paymentMethod = 'QRIS'): array {
+    public function confirmOnlinePayment(int $courtId, string $date, int $hour, string $customer, string $phone, string $clientToken, string $paymentMethod = 'QRIS'): array {
         $this->db->beginTransaction();
         try {
             // Verifikasi bahwa slot masih dikunci oleh user bersangkutan
@@ -269,32 +268,30 @@ class BookingEngine {
             $court = $stmtCourt->fetch();
 
             $totalPrice = ($hour >= PEAK_HOUR_START) ? (float)$court['peak_rate'] : (float)$court['off_peak_rate'];
-            $dpAmount   = $totalPrice * MIN_DP_PERCENTAGE;
-            $remAmount  = $totalPrice - $dpAmount;
+            $paidAmount = $totalPrice * PAYMENT_PERCENTAGE;
 
             $bookingCode = sprintf('FUT-%s-%02d-%04d', str_replace('-', '', $date), $hour, rand(1000, 9999));
 
-            // Simpan booking
+            // Simpan booking dengan status langsung lunas (SETTLED)
             $stmtIns = $this->db->prepare("
                 INSERT INTO bookings (
                     booking_code, court_id, customer_name, phone_number,
-                    booking_date, slot_hour, total_price, dp_amount,
-                    remaining_amount, status, source
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'DP_PAID', 'ONLINE')
+                    booking_date, slot_hour, total_price, paid_amount, status
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'SETTLED')
             ");
             $stmtIns->execute([
                 $bookingCode, $courtId, $customer, $phone,
-                $date, $hour, $totalPrice, $dpAmount, $remAmount
+                $date, $hour, $totalPrice, $paidAmount
             ]);
             $bookingId = (int)$this->db->lastInsertId();
 
-            // Simpan transaksi DP
-            $trxRef = 'PAY-DP-' . date('YmdHis') . '-' . rand(100, 999);
+            // Simpan transaksi pembayaran penuh
+            $trxRef = 'PAY-FULL-' . date('YmdHis') . '-' . rand(100, 999);
             $stmtPay = $this->db->prepare("
                 INSERT INTO payment_transactions (booking_id, transaction_ref, payment_type, amount, payment_method)
-                VALUES (?, ?, 'DP_ONLINE', ?, ?)
+                VALUES (?, ?, 'FULL_ONLINE', ?, ?)
             ");
-            $stmtPay->execute([$bookingId, $trxRef, $dpAmount, $paymentMethod]);
+            $stmtPay->execute([$bookingId, $trxRef, $paidAmount, $paymentMethod]);
 
             // Hapus lock karena transaksi selesai
             $stmtDel = $this->db->prepare("DELETE FROM slot_locks WHERE court_id = ? AND booking_date = ? AND slot_hour = ?");
@@ -303,11 +300,11 @@ class BookingEngine {
             // Log event
             $stmtLog = $this->db->prepare("
                 INSERT INTO system_logs (node_name, event_type, reference_code, message)
-                VALUES ('Node A (Booking)', 'DP_CONFIRMED', ?, ?)
+                VALUES ('Node A (Booking)', 'PAYMENT_SETTLED', ?, ?)
             ");
             $stmtLog->execute([
                 $bookingCode,
-                "Booking {$bookingCode} berhasil dibuat untuk '{$customer}'. DP Rp " . number_format($dpAmount) . " ({$paymentMethod})."
+                "Booking {$bookingCode} berhasil dibuat & dilunasi untuk '{$customer}'. Total Rp " . number_format($paidAmount) . " ({$paymentMethod})."
             ]);
 
             $this->db->commit();
@@ -324,8 +321,8 @@ class BookingEngine {
                 'hour' => $hour,
                 'timeLabel' => sprintf('%02d:00 - %02d:00', $hour, $hour + 1),
                 'totalPrice' => $totalPrice,
-                'paidDP' => $dpAmount,
-                'remaining' => $remAmount,
+                'paidAmount' => $paidAmount,
+                'status' => 'SETTLED',
                 'paymentMethod' => $paymentMethod
             ];
         } catch (Exception $e) {
@@ -335,158 +332,9 @@ class BookingEngine {
     }
 
     /**
-     * Pelunasan sisa tagihan 50% di meja kasir.
+     * Mengambil detail e-tiket berdasarkan kode booking.
      */
-    public function settleAtCashier(string $bookingCode, string $method): array {
-        $this->db->beginTransaction();
-        try {
-            $stmt = $this->db->prepare("SELECT * FROM bookings WHERE booking_code = ? FOR UPDATE");
-            $stmt->execute([$bookingCode]);
-            $b = $stmt->fetch();
-            if (!$b) {
-                throw new RuntimeException("Kode booking {$bookingCode} tidak ditemukan.");
-            }
-
-            if ($b['status'] === 'SETTLED') {
-                throw new RuntimeException("Booking ini sudah lunas sebelumnya.");
-            }
-
-            $rem = (float)$b['remaining_amount'];
-            $trxRef = 'PAY-SETTLE-' . date('YmdHis') . '-' . rand(100, 999);
-
-            $stmtPay = $this->db->prepare("
-                INSERT INTO payment_transactions (booking_id, transaction_ref, payment_type, amount, payment_method)
-                VALUES (?, ?, 'SETTLEMENT_CASHIER', ?, ?)
-            ");
-            $stmtPay->execute([$b['id'], $trxRef, $rem, $method]);
-
-            $stmtUpd = $this->db->prepare("UPDATE bookings SET status = 'SETTLED', remaining_amount = 0 WHERE id = ?");
-            $stmtUpd->execute([$b['id']]);
-
-            $stmtLog = $this->db->prepare("
-                INSERT INTO system_logs (node_name, event_type, reference_code, message)
-                VALUES ('Node B (Kasir POS)', 'SETTLEMENT_PAID', ?, ?)
-            ");
-            $stmtLog->execute([
-                $bookingCode,
-                "Pelunasan kasir Rp " . number_format($rem) . " ({$method}) diterima untuk {$bookingCode}."
-            ]);
-
-            $this->db->commit();
-            return [
-                'success' => true,
-                'bookingCode' => $bookingCode,
-                'amountPaid' => $rem,
-                'status' => 'SETTLED'
-            ];
-        } catch (Exception $e) {
-            if ($this->db->inTransaction()) $this->db->rollBack();
-            throw $e;
-        }
-    }
-
-    /**
-     * Pendaftaran reservasi walk-in langsung di meja kasir (langsung lunas 100%, tanpa DP).
-     */
-    public function createWalkIn(int $courtId, string $date, int $hour, string $customer, string $phone, string $paymentMethod = 'CASH'): array {
-        if ($hour < OPERATING_HOUR_START || $hour >= OPERATING_HOUR_END) {
-            throw new InvalidArgumentException("Jam di luar rentang operasional.");
-        }
-
-        $paymentMethod = in_array($paymentMethod, ['CASH', 'QRIS_KASIR'], true) ? $paymentMethod : 'CASH';
-
-        $this->db->beginTransaction();
-        try {
-            $stmtCheck = $this->db->prepare("
-                SELECT id, customer_name FROM bookings 
-                WHERE court_id = ? AND booking_date = ? AND slot_hour = ? AND status != 'CANCELLED'
-                FOR UPDATE
-            ");
-            $stmtCheck->execute([$courtId, $date, $hour]);
-            if ($existingBook = $stmtCheck->fetch()) {
-                throw new RuntimeException("Slot jam tersebut sudah terisi oleh {$existingBook['customer_name']}!");
-            }
-
-            // Cek apakah slot sedang dikunci pemesan online (masa tunggu DP 5 menit)
-            $stmtCheckLock = $this->db->prepare("
-                SELECT locked_by, TIMESTAMPDIFF(SECOND, NOW(), expires_at) AS remaining_seconds
-                FROM slot_locks
-                WHERE court_id = ? AND booking_date = ? AND slot_hour = ? AND expires_at > NOW()
-                FOR UPDATE
-            ");
-            $stmtCheckLock->execute([$courtId, $date, $hour]);
-            if ($activeLock = $stmtCheckLock->fetch()) {
-                throw new RuntimeException(
-                    "Slot sedang dikunci oleh pemesan online! Sisa waktu kunci: {$activeLock['remaining_seconds']} detik."
-                );
-            }
-
-            $stmtCourt = $this->db->prepare("SELECT * FROM courts WHERE id = ? AND is_active = 1");
-            $stmtCourt->execute([$courtId]);
-            $court = $stmtCourt->fetch();
-            if (!$court) {
-                throw new RuntimeException("Lapangan dengan ID {$courtId} tidak ditemukan atau nonaktif.");
-            }
-
-            $rate = ($hour >= PEAK_HOUR_START) ? (float)$court['peak_rate'] : (float)$court['off_peak_rate'];
-            $paidAmt = $rate;
-            $dpAmt   = 0.0;
-            $remAmt  = 0.0;
-            $status  = 'SETTLED';
-
-            $bookingCode = sprintf('FUT-WLK-%s-%02d-%04d', str_replace('-', '', $date), $hour, rand(1000, 9999));
-
-            $stmtIns = $this->db->prepare("
-                INSERT INTO bookings (
-                    booking_code, court_id, customer_name, phone_number,
-                    booking_date, slot_hour, total_price, dp_amount,
-                    remaining_amount, status, source
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'WALKIN')
-            ");
-            $stmtIns->execute([
-                $bookingCode, $courtId, $customer . ' (Walk-In)', $phone,
-                $date, $hour, $rate, $dpAmt, $remAmt, $status
-            ]);
-            $bookingId = (int)$this->db->lastInsertId();
-
-            $trxRef = 'PAY-WLK-' . date('YmdHis') . '-' . rand(100, 999);
-            $stmtPay = $this->db->prepare("
-                INSERT INTO payment_transactions (booking_id, transaction_ref, payment_type, amount, payment_method)
-                VALUES (?, ?, 'WALKIN_FULL', ?, ?)
-            ");
-            $stmtPay->execute([$bookingId, $trxRef, $paidAmt, $paymentMethod]);
-
-            $stmtLog = $this->db->prepare("
-                INSERT INTO system_logs (node_name, event_type, reference_code, message)
-                VALUES ('Node B (Kasir POS)', 'WALKIN_SETTLED', ?, ?)
-            ");
-            $stmtLog->execute([
-                $bookingCode,
-                "Walk-In langsung lunas Rp " . number_format($paidAmt) . " ({$paymentMethod}) untuk {$bookingCode}."
-            ]);
-
-            // Bersihkan lock yang sudah kedaluwarsa di slot ini jika masih tersisa
-            $this->db->prepare("DELETE FROM slot_locks WHERE court_id = ? AND booking_date = ? AND slot_hour = ? AND expires_at <= NOW()")
-                     ->execute([$courtId, $date, $hour]);
-
-            $this->db->commit();
-            return [
-                'success' => true,
-                'bookingCode' => $bookingCode,
-                'status' => $status,
-                'paymentMethod' => $paymentMethod,
-                'amountPaid' => $paidAmt
-            ];
-        } catch (Exception $e) {
-            if ($this->db->inTransaction()) $this->db->rollBack();
-            throw $e;
-        }
-    }
-
-    /**
-     * Mengambil detail e-tiket berdasarkan kode booking (opsional filter source ONLINE / WALKIN).
-     */
-    public function getTicketByCode(string $code, ?string $source = null): ?array {
+    public function getTicketByCode(string $code): ?array {
         $sql = "
             SELECT b.*, c.name as court_name, c.type as court_type,
                    (SELECT pt.payment_method FROM payment_transactions pt WHERE pt.booking_id = b.id ORDER BY pt.id ASC LIMIT 1) AS payment_method
@@ -494,15 +342,8 @@ class BookingEngine {
             JOIN courts c ON b.court_id = c.id
             WHERE b.booking_code = ?
         ";
-        $params = [$code];
-
-        if ($source !== null && in_array($source, ['ONLINE', 'WALKIN'], true)) {
-            $sql .= " AND b.source = ?";
-            $params[] = $source;
-        }
-
         $stmt = $this->db->prepare($sql);
-        $stmt->execute($params);
+        $stmt->execute([$code]);
         $ticket = $stmt->fetch();
         return $ticket ?: null;
     }
@@ -535,74 +376,5 @@ class BookingEngine {
             ");
         }
         return $stmt->fetchAll();
-    }
-
-    /**
-     * Mengambil rekapitulasi operasional dan kasir untuk tanggal tertentu (mendukung filter source ONLINE / WALKIN).
-     */
-    public function getCashierOverview(string $date, ?string $source = null): array {
-        $stmt = $this->db->prepare("
-            SELECT b.*, c.name as court_name, c.type as court_type,
-                   (SELECT pt.payment_method FROM payment_transactions pt WHERE pt.booking_id = b.id ORDER BY pt.id DESC LIMIT 1) AS payment_method
-            FROM bookings b
-            JOIN courts c ON b.court_id = c.id
-            WHERE b.booking_date = ?
-            ORDER BY b.slot_hour ASC, b.id ASC
-        ");
-        $stmt->execute([$date]);
-        $allBookings = $stmt->fetchAll();
-
-        $onlineCount = 0;
-        $walkinCount = 0;
-        $filteredBookings = [];
-
-        foreach ($allBookings as $b) {
-            $bSource = $b['source'] ?? 'ONLINE';
-            if ($bSource === 'WALKIN') {
-                $walkinCount++;
-            } else {
-                $onlineCount++;
-            }
-
-            if ($source === null || !in_array($source, ['ONLINE', 'WALKIN'], true) || $bSource === $source) {
-                $filteredBookings[] = $b;
-            }
-        }
-
-        $totalDP = 0.0;
-        $totalSettled = 0.0;
-        $walkinCash = 0.0;
-        $walkinQris = 0.0;
-        foreach ($filteredBookings as $b) {
-            if ($b['status'] !== 'CANCELLED') {
-                $totalDP += (float)$b['dp_amount'];
-                if ($b['status'] === 'SETTLED') {
-                    $paidAtCashier = max(0.0, (float)$b['total_price'] - (float)$b['dp_amount']);
-                    $totalSettled += $paidAtCashier;
-
-                    if (($b['source'] ?? 'ONLINE') === 'WALKIN') {
-                        if (($b['payment_method'] ?? 'CASH') === 'QRIS_KASIR') {
-                            $walkinQris += (float)$b['total_price'];
-                        } else {
-                            $walkinCash += (float)$b['total_price'];
-                        }
-                    }
-                }
-            }
-        }
-
-        return [
-            'date' => $date,
-            'sourceFilter' => $source,
-            'onlineCount' => $onlineCount,
-            'walkinCount' => $walkinCount,
-            'totalBookings' => count($filteredBookings),
-            'dpOnline' => $totalDP,
-            'cashierPaid' => $totalSettled,
-            'walkinCash' => $walkinCash,
-            'walkinQris' => $walkinQris,
-            'totalOmzet' => ($totalDP + $totalSettled),
-            'bookings' => $filteredBookings
-        ];
     }
 }

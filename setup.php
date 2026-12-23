@@ -102,10 +102,8 @@ try {
             booking_date DATE NOT NULL,
             slot_hour INT NOT NULL,
             total_price DECIMAL(10, 2) NOT NULL,
-            dp_amount DECIMAL(10, 2) NOT NULL,
-            remaining_amount DECIMAL(10, 2) NOT NULL,
-            status ENUM('DP_PAID', 'SETTLED', 'CANCELLED') NOT NULL DEFAULT 'DP_PAID',
-            source ENUM('ONLINE', 'WALKIN') NOT NULL DEFAULT 'ONLINE',
+            paid_amount DECIMAL(10, 2) NOT NULL,
+            status ENUM('SETTLED', 'CANCELLED') NOT NULL DEFAULT 'SETTLED',
             created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
             updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
             UNIQUE KEY uq_slot_booking (court_id, booking_date, slot_hour, status),
@@ -121,7 +119,7 @@ try {
             id INT AUTO_INCREMENT PRIMARY KEY,
             booking_id INT NOT NULL,
             transaction_ref VARCHAR(64) UNIQUE NOT NULL,
-            payment_type ENUM('DP_ONLINE', 'SETTLEMENT_CASHIER', 'WALKIN_FULL') NOT NULL,
+            payment_type ENUM('FULL_ONLINE') NOT NULL DEFAULT 'FULL_ONLINE',
             amount DECIMAL(10, 2) NOT NULL,
             payment_method VARCHAR(50) NOT NULL,
             paid_at DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -163,8 +161,7 @@ try {
         echo "<hr style='margin: 1.5rem 0; border: none; border-top: 1px solid #e2e8f0;'>";
         echo "<div style='display: flex; gap: 0.75rem;'>";
         echo "<a href='index.php' style='display: inline-block; background: #1e3a8a; color: white; padding: 10px 18px; text-decoration: none; border-radius: 6px; font-weight: bold;'>📅 Buka Booking</a>";
-        echo "<a href='kasir.php' style='display: inline-block; background: #0284c7; color: white; padding: 10px 18px; text-decoration: none; border-radius: 6px; font-weight: bold;'>🖥️ Buka Kasir POS</a>";
-        echo "<a href='tiket.html' style='display: inline-block; background: #10b981; color: white; padding: 10px 18px; text-decoration: none; border-radius: 6px; font-weight: bold;'>🎫 Buka E-Tiket</a>";
+        echo "<a href='tiket.php' style='display: inline-block; background: #10b981; color: white; padding: 10px 18px; text-decoration: none; border-radius: 6px; font-weight: bold;'>🎫 Buka E-Tiket</a>";
         echo "</div>";
     }
 

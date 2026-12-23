@@ -65,7 +65,7 @@ try {
             echo json_encode(['success' => $released]);
             break;
 
-        case 'confirm_dp':
+        case 'confirm_payment':
             $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
             $courtId  = (int)($input['court_id'] ?? 0);
             $date     = trim((string)($input['date'] ?? ''));
@@ -81,7 +81,7 @@ try {
                 exit;
             }
 
-            $booking = $engine->confirmOnlineDP($courtId, $date, $hour, $customer, $phone, $token, $method);
+            $booking = $engine->confirmOnlinePayment($courtId, $date, $hour, $customer, $phone, $token, $method);
 
             echo json_encode(['success' => true, 'data' => $booking]);
             break;
@@ -92,66 +92,15 @@ try {
             echo json_encode(['success' => false, 'message' => 'Akses riwayat booking publik dinonaktifkan.']);
             break;
 
-        case 'settle_cashier':
-            $code   = trim((string)($_POST['booking_code'] ?? ''));
-            $method = trim((string)($_POST['payment_method'] ?? 'CASH'));
-
-            if (!$code) {
-                http_response_code(400);
-                echo json_encode(['success' => false, 'message' => 'Kode booking wajib diisi.']);
-                exit;
-            }
-
-            $res = $engine->settleAtCashier($code, $method);
-            echo json_encode(['success' => true, 'data' => $res]);
-            break;
-
-        case 'walkin_booking':
-            $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
-            $courtId  = (int)($input['court_id'] ?? 1);
-            $date     = trim((string)($input['date'] ?? date('Y-m-d')));
-            $hour     = (int)($input['hour'] ?? 8);
-            $customer = trim((string)($input['customer_name'] ?? 'Pelanggan Walk-In'));
-            $phone    = trim((string)($input['phone_number'] ?? '-'));
-            $method   = strtoupper(trim((string)($input['payment_method'] ?? 'CASH')));
-
-            $walkin = $engine->createWalkIn($courtId, $date, $hour, $customer, $phone, $method);
-            echo json_encode(['success' => true, 'data' => $walkin]);
-            break;
-
         case 'search_ticket':
-            $code   = trim((string)($_GET['code'] ?? ''));
-            $source = strtoupper(trim((string)($_GET['source'] ?? '')));
-            $validSource = in_array($source, ['ONLINE', 'WALKIN'], true) ? $source : null;
-
-            $ticket = $engine->getTicketByCode($code, $validSource);
+            $code = trim((string)($_GET['code'] ?? ''));
+            $ticket = $engine->getTicketByCode($code);
             if (!$ticket) {
                 http_response_code(404);
-                if ($validSource !== null) {
-                    $otherSource = ($validSource === 'ONLINE') ? 'WALKIN' : 'ONLINE';
-                    $existsInOther = $engine->getTicketByCode($code, $otherSource);
-                    if ($existsInOther) {
-                        $labelCurrent = ($validSource === 'ONLINE') ? 'Reservasi Online' : 'Reservasi Walk-In';
-                        $labelOther   = ($otherSource === 'ONLINE') ? 'Reservasi Online' : 'Reservasi Walk-In';
-                        echo json_encode([
-                            'success' => false,
-                            'message' => "Kode {$code} adalah booking {$labelOther}, tidak tampil di mode {$labelCurrent}."
-                        ]);
-                        break;
-                    }
-                }
                 echo json_encode(['success' => false, 'message' => "Kode booking {$code} tidak ditemukan."]);
             } else {
                 echo json_encode(['success' => true, 'data' => $ticket]);
             }
-            break;
-
-        case 'get_cashier_data':
-            $date   = trim((string)($_GET['date'] ?? date('Y-m-d')));
-            $source = strtoupper(trim((string)($_GET['source'] ?? '')));
-            $validSource = in_array($source, ['ONLINE', 'WALKIN'], true) ? $source : null;
-            $overview = $engine->getCashierOverview($date, $validSource);
-            echo json_encode(['success' => true, 'data' => $overview]);
             break;
 
         case 'test_race_condition':

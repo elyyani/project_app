@@ -24,7 +24,7 @@ define('PEAK_HOUR_START', 15);    // Sesi Siang (08:00-15:00) & Sesi Malam (15:0
 
 // Konfigurasi Sistem Terdistribusi
 define('SLOT_LOCK_TTL_SECONDS', 300); // Kunci Slot 5 Menit (300 detik)
-define('MIN_DP_PERCENTAGE', 0.50);    // Uang Muka DP 50%
+define('PAYMENT_PERCENTAGE', 1.00);    // Pembayaran Langsung Lunas 100%
 
 // Kontak WhatsApp Admin Resmi (Gaya Inos Futsal)
 define('ADMIN_WHATSAPP_PHONE', '6281234567890');
@@ -56,17 +56,17 @@ function buildWhatsAppBookingUrl(
     string $courtName,
     string $date,
     string $timeLabel,
-    float $dpAmount
+    float $paidAmount
 ): string {
-    $dpFormatted = 'Rp ' . number_format($dpAmount, 0, ',', '.');
+    $paidFormatted = 'Rp ' . number_format($paidAmount, 0, ',', '.');
     $text = "Halo Admin " . VENUE_NAME . ",\n\n"
           . "Saya ingin konfirmasi booking lapangan via website:\n"
           . "• *Kode Booking:* {$bookingCode}\n"
           . "• *Nama Pemesan:* {$customerName}\n"
           . "• *Lapangan:* {$courtName}\n"
           . "• *Jadwal:* {$date} | Jam {$timeLabel}\n"
-          . "• *Tagihan DP 50%:* {$dpFormatted}\n\n"
-          . "Mohon diverifikasi agar slot jadwal kami aktif. Terima kasih!";
+          . "• *Total Pembayaran (Lunas):* {$paidFormatted}\n\n"
+          . "Mohon diverifikasi agar e-tiket kami aktif. Terima kasih!";
     
     return "https://api.whatsapp.com/send?phone=" . ADMIN_WHATSAPP_PHONE . "&text=" . rawurlencode($text);
 }
