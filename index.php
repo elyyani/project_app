@@ -85,7 +85,7 @@ for ($i = 0; $i < 7; $i++) {
         </div>
         <div class="brand-meta">
           <span class="brand-name"><?= htmlspecialchars(VENUE_NAME) ?></span>
-          <span class="brand-tagline">Booking Lapangan &amp; POS</span>
+          <span class="brand-tagline">Booking Lapangan Online</span>
         </div>
       </a>
 
@@ -134,7 +134,7 @@ for ($i = 0; $i < 7; $i++) {
         </h1>
 
         <p class="hero-desc-main">
-          <?= htmlspecialchars(VENUE_NAME) ?> menyediakan lapangan Vinyl Interlock dan Rumput Sintetis 50mm dengan pemantauan jadwal langsung. Kunci jam main Anda selama 5 menit, bayar uang muka 50% via QRIS, dan tunjukkan kode booking saat tiba di kasir.
+          <?= htmlspecialchars(VENUE_NAME) ?> menyediakan lapangan Vinyl Interlock dan Rumput Sintetis 50mm dengan pemantauan jadwal langsung. Kunci jam main Anda selama 5 menit, bayar lunas via QRIS, dan tunjukkan e-tiket saat tiba di arena.
         </p>
 
         <div class="hero-actions-row">
@@ -171,8 +171,8 @@ for ($i = 0; $i < 7; $i++) {
           <span class="venue-spec-value">Kunci Otomatis 5 Menit</span>
         </div>
         <div class="venue-spec-cell">
-          <span class="venue-spec-label">Pembayaran Awal</span>
-          <span class="venue-spec-value">Uang Muka DP 50% QRIS</span>
+          <span class="venue-spec-label">Pembayaran</span>
+          <span class="venue-spec-value">Langsung Lunas via QRIS</span>
         </div>
         <div class="venue-spec-cell">
           <span class="venue-spec-label">Kapasitas Harian</span>
@@ -377,7 +377,7 @@ for ($i = 0; $i < 7; $i++) {
         <span class="step-sep" aria-hidden="true"></span>
         <div class="step-indicator-pill" id="stepPill4">
           <span class="step-circle-num">4</span>
-          <span>Bayar DP 50%</span>
+          <span>Bayar Lunas</span>
         </div>
         <span class="step-sep" aria-hidden="true"></span>
         <div class="step-indicator-pill" id="stepPill5">
@@ -515,7 +515,7 @@ for ($i = 0; $i < 7; $i++) {
         <div class="lock-banner">
           <div>
             <strong style="color: var(--text-main); font-size: 0.85rem;">Slot Sedang Dikunci Untuk Anda</strong><br>
-            <span style="font-size: 0.775rem; color: var(--text-secondary);">Selesaikan pembayaran DP 50% sebelum waktu habis:</span>
+            <span style="font-size: 0.775rem; color: var(--text-secondary);">Selesaikan pembayaran lunas sebelum waktu habis:</span>
           </div>
           <div id="lockTimerDisplay" class="lock-timer-display">05:00</div>
         </div>
@@ -526,17 +526,9 @@ for ($i = 0; $i < 7; $i++) {
         </div>
 
         <div class="bill-card">
-          <div class="bill-row">
-            <span>Total Tarif Sewa Lapangan</span>
-            <strong id="billTotal" class="font-mono">Rp 0</strong>
-          </div>
-          <div class="bill-row dp">
-            <span>Wajib Uang Muka (DP 50% Online)</span>
-            <strong id="billDP" class="font-mono" style="font-size: 1.05rem;">Rp 0</strong>
-          </div>
-          <div class="bill-row" style="color: var(--text-muted); font-size: 0.82rem;">
-            <span>Sisa 50% Dilunasi di Kasir</span>
-            <strong id="billRemaining" class="font-mono">Rp 0</strong>
+          <div class="bill-row dp" style="border-top: none; padding-top: 0; margin-top: 0;">
+            <span>Total Pembayaran (Lunas 100%)</span>
+            <strong id="billTotal" class="font-mono" style="font-size: 1.05rem;">Rp 0</strong>
           </div>
         </div>
 
@@ -553,14 +545,14 @@ for ($i = 0; $i < 7; $i++) {
 
         <div>
           <button type="button" class="btn-primary-brand" onclick="openPaymentModal()" style="width: 100%; padding: 0.8rem;">
-            Lanjutkan ke Pembayaran DP 50%
+            Lanjutkan ke Pembayaran
           </button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- MODAL 2: PEMBAYARAN QRIS DP 50% -->
+  <!-- MODAL 2: PEMBAYARAN QRIS LUNAS -->
   <div id="paymentModal" class="modal-overlay">
     <div class="modal-box">
       <div class="modal-header">
@@ -568,7 +560,7 @@ for ($i = 0; $i < 7; $i++) {
           <svg class="icon-svg-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 20h2"/>
           </svg>
-          Pembayaran DP 50% via QRIS
+          Pembayaran Lunas via QRIS
         </h3>
         <button type="button" class="modal-close-btn" onclick="closeModal('paymentModal')" title="Tutup" aria-label="Tutup">
           <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -579,13 +571,13 @@ for ($i = 0; $i < 7; $i++) {
       <div class="modal-body">
         <div style="display: flex; align-items: center; justify-content: space-between; background: var(--bg-subtle); border-radius: var(--radius-sm); padding: 0.5rem 0.85rem; margin-bottom: 1rem; font-size: 0.8rem; border: 1px solid var(--border);">
           <span style="font-weight: 700; color: var(--brand-text);">Langkah 4 dari 5</span>
-          <span style="color: var(--text-muted);">Pembayaran Uang Muka</span>
+          <span style="color: var(--text-muted);">Pembayaran Penuh</span>
         </div>
 
         <div style="background: var(--brand-soft); border: 1px solid var(--brand-border); border-radius: var(--radius-md); padding: 1rem; text-align: center; margin-bottom: 1.15rem;">
-          <div style="font-size: 0.75rem; color: var(--brand-text); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;">Tagihan Uang Muka (DP 50%)</div>
+          <div style="font-size: 0.75rem; color: var(--brand-text); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;">Total Tagihan (Lunas 100%)</div>
           <div id="payAmountText" class="font-mono" style="font-size: 1.75rem; font-weight: 700; color: var(--brand-text); margin-top: 0.25rem;">Rp 0</div>
-          <div style="font-size: 0.775rem; color: var(--text-secondary); margin-top: 0.25rem;">Sisa 50% dilunasi langsung di kasir saat kedatangan</div>
+          <div style="font-size: 0.775rem; color: var(--text-secondary); margin-top: 0.25rem;">Pembayaran penuh secara online &mdash; tidak ada sisa tagihan di lokasi</div>
         </div>
 
         <div style="text-align: center; background: #ffffff; padding: 1.35rem 1.15rem; border-radius: var(--radius-md); border: 1px solid var(--border); margin-bottom: 1rem;">
@@ -605,7 +597,7 @@ for ($i = 0; $i < 7; $i++) {
 
         <div>
           <button type="button" id="btnPayConfirm" class="btn-primary-brand" style="width: 100%; padding: 0.8rem;" onclick="confirmPaymentOnline()">
-            Konfirmasi Pembayaran DP 50%
+            Konfirmasi
           </button>
         </div>
       </div>
@@ -1073,8 +1065,6 @@ for ($i = 0; $i < 7; $i++) {
       document.getElementById('modalCourtName').innerText = lock.courtName;
       document.getElementById('modalDateTime').innerText = `${lock.date} | Jam ${lock.timeLabel}`;
       document.getElementById('billTotal').innerText = `Rp ${lock.totalPrice.toLocaleString('id-ID')}`;
-      document.getElementById('billDP').innerText = `Rp ${lock.dpAmount.toLocaleString('id-ID')}`;
-      document.getElementById('billRemaining').innerText = `Rp ${lock.remainingAmount.toLocaleString('id-ID')}`;
 
       updateStepPills(4);
       startLockCountdown(lock.remainingSeconds);
@@ -1137,13 +1127,14 @@ for ($i = 0; $i < 7; $i++) {
 
       updateStepPills(4);
       closeModal('checkoutModal');
-      document.getElementById('payAmountText').innerText = `Rp ${currentLock.dpAmount.toLocaleString('id-ID')}`;
+      const payAmount = currentLock.payAmount ?? currentLock.totalPrice;
+      document.getElementById('payAmountText').innerText = `Rp ${payAmount.toLocaleString('id-ID')}`;
       currentPaymentMethod = 'QRIS';
 
       try {
         const qrisBox = document.getElementById('qrisContainer');
         qrisBox.innerHTML = '';
-        const qrisPayload = `00020101021226680016ID.CO.QRIS.WWW01189360099881234567895204581253033605802ID5914FUTSALHUB6007YOGYA6304${currentLock.hour}${currentLock.dpAmount}`;
+        const qrisPayload = `00020101021226680016ID.CO.QRIS.WWW01189360099881234567895204581253033605802ID5914FUTSALHUB6007YOGYA6304${currentLock.hour}${payAmount}`;
         if (typeof renderQRCode === 'function') {
           renderQRCode('qrisContainer', qrisPayload, 175);
         } else if (typeof QRCode === 'function') {
@@ -1165,7 +1156,7 @@ for ($i = 0; $i < 7; $i++) {
       const phone = document.getElementById('custPhone').value.trim();
       const btn = document.getElementById('btnPayConfirm');
       btn.disabled = true;
-      btn.innerText = 'Memverifikasi Pembayaran DP 50%...';
+      btn.innerText = 'Memverifikasi Pembayaran...';
 
       try {
         const payload = {
@@ -1178,7 +1169,7 @@ for ($i = 0; $i < 7; $i++) {
           payment_method: 'QRIS'
         };
 
-        const res = await fetch('api.php?action=confirm_dp', {
+        const res = await fetch('api.php?action=confirm_payment', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
@@ -1190,17 +1181,17 @@ for ($i = 0; $i < 7; $i++) {
           currentLock = null;
           updateStepPills(5);
           closeModal('paymentModal');
-          showToast('Pembayaran DP 50% berhasil! Membuka E-Tiket resmi...', 'success');
+          showToast('Pembayaran lunas berhasil! Membuka E-Tiket resmi...', 'success');
           window.location.href = `tiket.php?code=${encodeURIComponent(data.data.bookingCode)}`;
         } else {
           showToast(`Gagal: ${data.message}`, 'error');
           btn.disabled = false;
-          btn.innerText = 'Konfirmasi Pembayaran DP 50%';
+          btn.innerText = 'Konfirmasi';
         }
       } catch (e) {
         showToast('Terjadi kesalahan jaringan.', 'error');
         btn.disabled = false;
-        btn.innerText = 'Konfirmasi Pembayaran DP 50%';
+        btn.innerText = 'Konfirmasi';
       }
     }
   </script>
