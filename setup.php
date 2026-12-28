@@ -56,11 +56,23 @@ try {
 
     // Reset skema lama jika ada
     $db->exec("SET FOREIGN_KEY_CHECKS = 0;");
-    $db->exec("DROP TABLE IF EXISTS payment_transactions, slot_locks, bookings, system_logs, courts;");
+    $db->exec("DROP TABLE IF EXISTS payment_transactions, slot_locks, bookings, customers, system_logs, courts;");
     $db->exec("SET FOREIGN_KEY_CHECKS = 1;");
     output("Skema tabel diperbarui secara bersih.");
 
-    // 4. Tabel courts
+    // 4. Tabel customers (Akun Pelanggan untuk Reservasi)
+    $db->exec("
+        CREATE TABLE IF NOT EXISTS customers (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            name VARCHAR(100) NOT NULL,
+            phone_number VARCHAR(30) UNIQUE NOT NULL,
+            password_hash VARCHAR(255) NOT NULL,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB;
+    ");
+    output("Tabel `customers` (Akun Pelanggan) diverifikasi.");
+
+    // 5. Tabel courts
     $db->exec("
         CREATE TABLE IF NOT EXISTS courts (
             id INT AUTO_INCREMENT PRIMARY KEY,
@@ -91,11 +103,12 @@ try {
     ");
     output("Tabel `slot_locks` (Distributed Concurrency Lock 5 Menit) diverifikasi.");
 
-    // 6. Tabel bookings (Transaksi Booking)
+    // 7. Tabel bookings (Transaksi Booking)
     $db->exec("
         CREATE TABLE IF NOT EXISTS bookings (
             id INT AUTO_INCREMENT PRIMARY KEY,
             booking_code VARCHAR(32) UNIQUE NOT NULL,
+            customer_id INT NULL,
             court_id INT NOT NULL,
             customer_name VARCHAR(100) NOT NULL,
             phone_number VARCHAR(30) NOT NULL,
@@ -108,7 +121,9 @@ try {
             updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
             UNIQUE KEY uq_slot_booking (court_id, booking_date, slot_hour, status),
             INDEX idx_booking_date (booking_date),
-            FOREIGN KEY (court_id) REFERENCES courts(id)
+            INDEX idx_booking_customer (customer_id),
+            FOREIGN KEY (court_id) REFERENCES courts(id),
+            FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE SET NULL
         ) ENGINE=InnoDB;
     ");
     output("Tabel `bookings` (Transaksi Pemesanan) diverifikasi.");

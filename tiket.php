@@ -7,9 +7,11 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/BookingEngine.php';
 
 $engine = new BookingEngine();
+$loggedInCustomer = getLoggedInCustomer();
 $code = trim((string)($_GET['code'] ?? ''));
 $ticket = $code ? $engine->getTicketByCode($code) : null;
 ?>
@@ -106,6 +108,18 @@ $ticket = $code ? $engine->getTicketByCode($code) : null;
             <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
           </svg>
         </button>
+
+        <?php if ($loggedInCustomer): ?>
+          <a href="profil.php" class="header-user-pill" title="Profil &amp; Riwayat Booking">
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/>
+            </svg>
+            <span><?= htmlspecialchars($loggedInCustomer['name']) ?></span>
+          </a>
+          <a href="logout.php?redirect=index.php" class="btn-header-logout">Keluar</a>
+        <?php else: ?>
+          <a href="login.php" class="btn-header-login">Login</a>
+        <?php endif; ?>
       </div>
     </div>
 
@@ -114,6 +128,12 @@ $ticket = $code ? $engine->getTicketByCode($code) : null;
       <a href="index.php#keunggulan" class="nav-link-item">Fasilitas</a>
       <a href="index.php#lapangan" class="nav-link-item">Lapangan</a>
       <a href="index.php#bookingFlowSection" class="nav-link-item">Jadwal &amp; Booking</a>
+      <?php if ($loggedInCustomer): ?>
+        <a href="profil.php" class="nav-link-item">Profil &amp; Riwayat Booking</a>
+        <a href="logout.php?redirect=index.php" class="nav-link-item">Keluar</a>
+      <?php else: ?>
+        <a href="login.php" class="nav-link-item">Login / Daftar</a>
+      <?php endif; ?>
     </div>
   </header>
 
@@ -209,6 +229,11 @@ $ticket = $code ? $engine->getTicketByCode($code) : null;
                 </svg>
                 Unduh PDF
               </button>
+              <?php if ($loggedInCustomer): ?>
+                <a href="profil.php" class="btn-secondary-outline" style="flex: 1;">
+                  Riwayat di Profil
+                </a>
+              <?php endif; ?>
               <a href="index.php" class="btn-secondary-outline" style="flex: 1;">
                 Kembali ke Beranda
               </a>

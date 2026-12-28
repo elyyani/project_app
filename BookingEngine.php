@@ -15,8 +15,135 @@ class BookingEngine {
 
     public function __construct() {
         $this->db = Database::getConnection();
+        // Pastikan tabel customers tersedia untuk autentikasi pelanggan
+        $this->ensureCustomerTable();
         // Bersihkan lock kedaluwarsa secara otomatis
         $this->cleanExpiredLocks();
+    }
+
+    /**
+     * Memastikan tabel customers tersedia di database tanpa menghapus data lama.
+     */
+    private function ensureCustomerTable(): void {
+        $this->db->exec("
+            CREATE TABLE IF NOT EXISTS customers (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                name VARCHAR(100) NOT NULL,
+                phone_number VARCHAR(30) UNIQUE NOT NULL,
+                password_hash VARCHAR(255) NOT NULL,
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            ) ENGINE=InnoDB;
+        ");
+    }
+
+    /**
+     * Menormalkan nomor WhatsApp agar konsisten saat pendaftaran & login.
+     */
+    private function normalizePhone(string $phone): string {
+        $digits = preg_replace('/\D+/', '', trim($phone)) ?? '';
+        if (str_starts_with($digits, '62')) {
+            $digits = '0' . substr($digits, 2);
+        }
+        return $digits;
+    }
+
+    /**
+     * Mendaftarkan akun customer baru.
+     */
+    public function registerCustomer(string $name, string $phone, string $password): array {
+        $name = trim($name);
+        $normalizedPhone = $this->normalizePhone($phone);
+
+        if (mb_strlen($name) < 2) {
+            throw new InvalidArgumentException("Nama lengkap minimal 2 karakter.");
+        }
+        if (strlen($normalizedPhone) < 8 || strlen($normalizedPhone) > 15) {
+            throw new InvalidArgumentException("Nomor WhatsApp tidak valid (8-15 digit).");
+        }
+        if (strlen($password) < 6) {
+            throw new InvalidArgumentException("Password minimal 6 karakter.");
+        }
+
+        $stmtCheck = $this->db->prepare("SELECT id FROM customers WHERE phone_number = ? LIMIT 1");
+        $stmtCheck->execute([$normalizedPhone]);
+        if ($stmtCheck->fetch()) {
+            throw new RuntimeException("Nomor WhatsApp sudah terdaftar. Silakan login.");
+        }
+
+        $hash = password_hash($password, PASSWORD_DEFAULT);
+        $stmtIns = $this->db->prepare("
+            INSERT INTO customers (name, phone_number, password_hash)
+            VALUES (?, ?, ?)
+        ");
+        $stmtIns->execute([$name, $normalizedPhone, $hash]);
+        $customerId = (int)$this->db->lastInsertId();
+
+        return [
+            'id'           => $customerId,
+            'name'         => $name,
+            'phone_number' => $normalizedPhone,
+        ];
+    }
+
+    /**
+     * Memverifikasi login customer menggunakan nomor WhatsApp dan password.
+     */
+    public function loginCustomer(string $phone, string $password): array {
+        $normalizedPhone = $this->normalizePhone($phone);
+        if ($normalizedPhone === '' || $password === '') {
+            throw new InvalidArgumentException("Nomor WhatsApp dan password wajib diisi.");
+        }
+
+        $stmt = $this->db->prepare("
+            SELECT id, name, phone_number, password_hash
+            FROM customers
+            WHERE phone_number = ?
+            LIMIT 1
+        ");
+        $stmt->execute([$normalizedPhone]);
+        $customer = $stmt->fetch();
+
+        if (!$customer || !password_verify($password, (string)$customer['password_hash'])) {
+            throw new RuntimeException("Nomor WhatsApp atau password salah.");
+        }
+
+        return [
+            'id'           => (int)$customer['id'],
+            'name'         => (string)$customer['name'],
+            'phone_number' => (string)$customer['phone_number'],
+        ];
+    }
+
+    /**
+     * Mengambil data profil customer berdasarkan ID.
+     */
+    public function getCustomerProfile(int $customerId): ?array {
+        $stmt = $this->db->prepare("
+            SELECT id, name, phone_number, created_at
+            FROM customers
+            WHERE id = ?
+            LIMIT 1
+        ");
+        $stmt->execute([$customerId]);
+        $row = $stmt->fetch();
+        return $row ?: null;
+    }
+
+    /**
+     * Mengambil riwayat booking milik customer yang sedang login.
+     */
+    public function getCustomerBookings(int $customerId): array {
+        $stmt = $this->db->prepare("
+            SELECT b.*, c.name as court_name, c.type as court_type,
+                   (SELECT pt.payment_method FROM payment_transactions pt WHERE pt.booking_id = b.id ORDER BY pt.id ASC LIMIT 1) AS payment_method
+            FROM bookings b
+            JOIN courts c ON b.court_id = c.id
+            WHERE b.customer_id = ?
+            ORDER BY b.booking_date DESC, b.slot_hour DESC
+            LIMIT 50
+        ");
+        $stmt->execute([$customerId]);
+        return $stmt->fetchAll();
     }
 
     /**
@@ -247,7 +374,7 @@ class BookingEngine {
     /**
      * Konfirmasi pembayaran lunas (100%) via online gateway.
      */
-    public function confirmOnlinePayment(int $courtId, string $date, int $hour, string $customer, string $phone, string $clientToken, string $paymentMethod = 'QRIS'): array {
+    public function confirmOnlinePayment(int $courtId, string $date, int $hour, string $customer, string $phone, string $clientToken, string $paymentMethod = 'QRIS', ?int $customerId = null): array {
         $this->db->beginTransaction();
         try {
             // Verifikasi bahwa slot masih dikunci oleh user bersangkutan
@@ -275,12 +402,12 @@ class BookingEngine {
             // Simpan booking dengan status langsung lunas (SETTLED)
             $stmtIns = $this->db->prepare("
                 INSERT INTO bookings (
-                    booking_code, court_id, customer_name, phone_number,
+                    booking_code, customer_id, court_id, customer_name, phone_number,
                     booking_date, slot_hour, total_price, paid_amount, status
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'SETTLED')
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'SETTLED')
             ");
             $stmtIns->execute([
-                $bookingCode, $courtId, $customer, $phone,
+                $bookingCode, $customerId, $courtId, $customer, $phone,
                 $date, $hour, $totalPrice, $paidAmount
             ]);
             $bookingId = (int)$this->db->lastInsertId();

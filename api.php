@@ -10,10 +10,12 @@ declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
 
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/BookingEngine.php';
 
 $engine = new BookingEngine();
 $action = $_GET['action'] ?? $_POST['action'] ?? '';
+$loggedInCustomer = getLoggedInCustomer();
 
 try {
     switch ($action) {
@@ -36,6 +38,17 @@ try {
             break;
 
         case 'acquire_lock':
+            if (!$loggedInCustomer) {
+                http_response_code(401);
+                echo json_encode([
+                    'success'     => false,
+                    'requireAuth' => true,
+                    'loginUrl'    => 'login.php?reason=booking&redirect=' . urlencode('index.php#bookingFlowSection'),
+                    'message'     => 'Silakan login atau daftar akun terlebih dahulu untuk booking lapangan.'
+                ]);
+                exit;
+            }
+
             $courtId  = (int)($_POST['court_id'] ?? 0);
             $date     = trim((string)($_POST['date'] ?? ''));
             $hour     = (int)($_POST['hour'] ?? 0);
@@ -66,12 +79,23 @@ try {
             break;
 
         case 'confirm_payment':
+            if (!$loggedInCustomer) {
+                http_response_code(401);
+                echo json_encode([
+                    'success'     => false,
+                    'requireAuth' => true,
+                    'loginUrl'    => 'login.php?reason=booking&redirect=' . urlencode('index.php#bookingFlowSection'),
+                    'message'     => 'Sesi login tidak ditemukan. Silakan login kembali sebelum pembayaran.'
+                ]);
+                exit;
+            }
+
             $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
             $courtId  = (int)($input['court_id'] ?? 0);
             $date     = trim((string)($input['date'] ?? ''));
             $hour     = (int)($input['hour'] ?? 0);
-            $customer = trim((string)($input['customer_name'] ?? ''));
-            $phone    = trim((string)($input['phone_number'] ?? ''));
+            $customer = trim((string)($input['customer_name'] ?? $loggedInCustomer['name']));
+            $phone    = trim((string)($input['phone_number'] ?? $loggedInCustomer['phone_number']));
             $token    = trim((string)($input['token'] ?? ''));
             $method   = trim((string)($input['payment_method'] ?? 'QRIS'));
 
@@ -81,7 +105,7 @@ try {
                 exit;
             }
 
-            $booking = $engine->confirmOnlinePayment($courtId, $date, $hour, $customer, $phone, $token, $method);
+            $booking = $engine->confirmOnlinePayment($courtId, $date, $hour, $customer, $phone, $token, $method, (int)$loggedInCustomer['id']);
 
             echo json_encode(['success' => true, 'data' => $booking]);
             break;

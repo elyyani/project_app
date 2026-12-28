@@ -7,9 +7,11 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/BookingEngine.php';
 
 $engine = new BookingEngine();
+$loggedInCustomer = getLoggedInCustomer();
 $courts = $engine->getCourts();
 $today = date('Y-m-d');
 $maxDate = date('Y-m-d', strtotime('+6 days'));
@@ -111,6 +113,18 @@ for ($i = 0; $i < 7; $i++) {
             <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
           </svg>
         </button>
+
+        <?php if ($loggedInCustomer): ?>
+          <a href="profil.php" class="header-user-pill" title="Profil &amp; Riwayat Booking">
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/>
+            </svg>
+            <span><?= htmlspecialchars($loggedInCustomer['name']) ?></span>
+          </a>
+          <a href="logout.php?redirect=index.php" class="btn-header-logout">Keluar</a>
+        <?php else: ?>
+          <a href="login.php?redirect=index.php%23bookingFlowSection" class="btn-header-login">Login</a>
+        <?php endif; ?>
       </div>
     </div>
 
@@ -119,6 +133,12 @@ for ($i = 0; $i < 7; $i++) {
       <a href="#keunggulan" class="nav-link-item" data-nav="keunggulan" onclick="toggleMobileMenu()">Fasilitas</a>
       <a href="#lapangan" class="nav-link-item" data-nav="lapangan" onclick="toggleMobileMenu()">Lapangan</a>
       <a href="#bookingFlowSection" class="nav-link-item" data-nav="bookingFlowSection" onclick="toggleMobileMenu()">Jadwal &amp; Booking</a>
+      <?php if ($loggedInCustomer): ?>
+        <a href="profil.php" class="nav-link-item">Profil &amp; Riwayat Booking</a>
+        <a href="logout.php?redirect=index.php" class="nav-link-item">Keluar</a>
+      <?php else: ?>
+        <a href="login.php?redirect=index.php%23bookingFlowSection" class="nav-link-item">Login / Daftar</a>
+      <?php endif; ?>
     </div>
   </header>
 
@@ -359,6 +379,25 @@ for ($i = 0; $i < 7; $i++) {
         </p>
       </div>
 
+      <?php if (!$loggedInCustomer): ?>
+        <div class="auth-booking-banner">
+          <div style="font-size: 0.86rem; color: var(--text-main);">
+            <strong>Wajib Login / Daftar:</strong> Silakan masuk terlebih dahulu sebelum memilih jam untuk melakukan booking lapangan.
+          </div>
+          <div style="display: flex; gap: 0.5rem;">
+            <a href="login.php?tab=register&amp;redirect=index.php%23bookingFlowSection" class="btn-secondary-outline" style="padding: 0.45rem 0.9rem; font-size: 0.8rem;">Daftar</a>
+            <a href="login.php?redirect=index.php%23bookingFlowSection" class="btn-primary-brand" style="padding: 0.45rem 0.95rem; font-size: 0.8rem;">Login Sekarang</a>
+          </div>
+        </div>
+      <?php else: ?>
+        <div class="auth-booking-banner logged-in">
+          <div style="font-size: 0.85rem; color: var(--accent-green-text);">
+            Masuk sebagai <strong><?= htmlspecialchars($loggedInCustomer['name']) ?></strong> (<?= htmlspecialchars($loggedInCustomer['phone_number']) ?>) &mdash; klik slot tersedia untuk langsung mengunci jadwal.
+          </div>
+          <a href="profil.php" class="btn-secondary-outline" style="padding: 0.4rem 0.85rem; font-size: 0.78rem;">Profil &amp; Riwayat</a>
+        </div>
+      <?php endif; ?>
+
       <div class="steps-nav-bar">
         <div class="step-indicator-pill active" id="stepPill1" onclick="jumpToStep(1)" style="cursor: pointer;">
           <span class="step-circle-num">1</span>
@@ -535,11 +574,11 @@ for ($i = 0; $i < 7; $i++) {
         <div style="display: flex; flex-direction: column; gap: 0.85rem; margin-bottom: 1.25rem;">
           <div class="control-group">
             <label class="control-label" for="custName">Nama Pemesan / Nama Tim <span style="color: var(--danger-red);">*</span></label>
-            <input type="text" id="custName" class="text-input" placeholder="Contoh: Ferry (Spartan FC)" required>
+            <input type="text" id="custName" class="text-input" placeholder="Contoh: Ferry (Spartan FC)" value="<?= htmlspecialchars($loggedInCustomer['name'] ?? '') ?>" required>
           </div>
           <div class="control-group">
             <label class="control-label" for="custPhone">Nomor WhatsApp Aktif <span style="color: var(--danger-red);">*</span></label>
-            <input type="tel" id="custPhone" class="text-input" placeholder="Contoh: 081234567890" required>
+            <input type="tel" id="custPhone" class="text-input" placeholder="Contoh: 081234567890" value="<?= htmlspecialchars($loggedInCustomer['phone_number'] ?? '') ?>" required>
           </div>
         </div>
 
@@ -988,7 +1027,17 @@ for ($i = 0; $i < 7; $i++) {
       return card;
     }
 
+    const isCustomerLoggedIn = <?= $loggedInCustomer ? 'true' : 'false' ?>;
+
     async function requestLock(courtId, date, hour) {
+      if (!isCustomerLoggedIn) {
+        showToast('Silakan login atau daftar akun terlebih dahulu untuk booking.', 'warning');
+        setTimeout(() => {
+          window.location.href = 'login.php?reason=booking&redirect=' + encodeURIComponent('index.php#bookingFlowSection');
+        }, 450);
+        return;
+      }
+
       try {
         const fd = new FormData();
         fd.append('court_id', courtId);
@@ -998,6 +1047,12 @@ for ($i = 0; $i < 7; $i++) {
 
         const res = await fetch('api.php?action=acquire_lock', { method: 'POST', body: fd });
         const data = await res.json();
+
+        if (res.status === 401 && data.requireAuth) {
+          showToast(data.message, 'warning');
+          window.location.href = data.loginUrl || 'login.php?reason=booking';
+          return;
+        }
 
         if (res.status === 200 && data.success) {
           currentLock = data.lock;
