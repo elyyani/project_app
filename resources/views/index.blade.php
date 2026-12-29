@@ -118,27 +118,6 @@
         </div>
       </div>
     </div>
-
-    <div class="venue-specs-strip">
-      <div class="venue-specs-inner">
-        <div class="venue-spec-cell">
-          <span class="venue-spec-label">Pilihan Arena</span>
-          <span class="venue-spec-value">Vinyl &amp; Sintetis 50mm</span>
-        </div>
-        <div class="venue-spec-cell">
-          <span class="venue-spec-label">Proteksi Slot</span>
-          <span class="venue-spec-value">Kunci Otomatis 5 Menit</span>
-        </div>
-        <div class="venue-spec-cell">
-          <span class="venue-spec-label">Pembayaran</span>
-          <span class="venue-spec-value">Langsung Lunas via QRIS</span>
-        </div>
-        <div class="venue-spec-cell">
-          <span class="venue-spec-label">Kapasitas Harian</span>
-          <span class="venue-spec-value">16 Slot / Lapangan</span>
-        </div>
-      </div>
-    </div>
   </section>
 
   <main class="container">
@@ -331,12 +310,12 @@
         <span class="step-sep" aria-hidden="true"></span>
         <div class="step-indicator-pill" id="stepPill3" onclick="jumpToStep(3)" style="cursor: pointer;">
           <span class="step-circle-num">3</span>
-          <span>Kunci Jam (5 Menit)</span>
+          <span>Pilih Jam</span>
         </div>
         <span class="step-sep" aria-hidden="true"></span>
         <div class="step-indicator-pill" id="stepPill4">
           <span class="step-circle-num">4</span>
-          <span>Bayar Lunas</span>
+          <span>Pembayaran</span>
         </div>
         <span class="step-sep" aria-hidden="true"></span>
         <div class="step-indicator-pill" id="stepPill5">
@@ -470,7 +449,7 @@
 
         <div class="bill-card">
           <div class="bill-row dp" style="border-top: none; padding-top: 0; margin-top: 0;">
-            <span>Total Pembayaran (Lunas 100%)</span>
+            <span>Total Pembayaran (Lunas)</span>
             <strong id="billTotal" class="font-mono" style="font-size: 1.05rem;">Rp 0</strong>
           </div>
         </div>
@@ -518,15 +497,13 @@
         </div>
 
         <div style="background: var(--brand-soft); border: 1px solid var(--brand-border); border-radius: var(--radius-md); padding: 1rem; text-align: center; margin-bottom: 1.15rem;">
-          <div style="font-size: 0.75rem; color: var(--brand-text); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;">Total Tagihan (Lunas 100%)</div>
+          <div style="font-size: 0.75rem; color: var(--brand-text); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;">Total Pembayaran</div>
           <div id="payAmountText" class="font-mono" style="font-size: 1.75rem; font-weight: 700; color: var(--brand-text); margin-top: 0.25rem;">Rp 0</div>
-          <div style="font-size: 0.775rem; color: var(--text-secondary); margin-top: 0.25rem;">Pembayaran penuh secara online &mdash; tidak ada sisa tagihan di lokasi</div>
         </div>
 
         <div style="text-align: center; background: #ffffff; padding: 1.35rem 1.15rem; border-radius: var(--radius-md); border: 1px solid var(--border); margin-bottom: 1rem;">
-          <div style="display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; margin-bottom: 0.85rem; background: #fef2f2; border: 1px solid #fecaca; padding: 0.25rem 0.7rem; border-radius: var(--radius-sm);">
-            <span style="background: #dc2626; color: #ffffff; font-weight: 800; font-size: 0.72rem; letter-spacing: 0.05em; padding: 0.12rem 0.4rem; border-radius: 3px;">QRIS</span>
-            <span style="font-size: 0.78rem; font-weight: 700; color: #991b1b;">Standar Pembayaran Nasional</span>
+          <div style="display: inline-flex; align-items: center; justify-content: center; margin-bottom: 0.85rem;">
+            <span style="background: #dc2626; color: #ffffff; font-weight: 800; font-size: 0.78rem; letter-spacing: 0.06em; padding: 0.22rem 0.65rem; border-radius: 4px;">QRIS</span>
           </div>
 
           <div style="display: flex; justify-content: center; margin: 0.4rem 0;">

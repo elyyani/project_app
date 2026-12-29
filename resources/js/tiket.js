@@ -1,5 +1,5 @@
 import { initThemeControls } from './theme.js';
-import { apiRequest, escapeHtml, getAuthToken, renderHeaderAuth } from './api.js';
+import { apiRequest, escapeHtml, renderHeaderAuth } from './api.js';
 
 function renderNotFound(code, message) {
   const container = document.getElementById('ticketContainer');
@@ -112,7 +112,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const yearEl = document.getElementById('footerYear');
   if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 
-  const loggedInCustomer = renderHeaderAuth();
+  renderHeaderAuth();
   const params = new URLSearchParams(window.location.search);
   const code = (params.get('code') || '').trim();
 
@@ -186,7 +186,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             <div class="ticket-meta-item" style="grid-column: 1 / -1; border-top: 1px dashed var(--border-strong); padding-top: 0.75rem;">
               <span class="ticket-meta-label">Status Pembayaran</span>
               <span class="ticket-meta-value font-mono" style="font-size: 1.15rem; color: var(--accent-green-text);">
-                Lunas 100% (Terverifikasi)
+                Lunas
               </span>
             </div>
           </div>
@@ -198,11 +198,6 @@ document.addEventListener('DOMContentLoaded', async () => {
               </svg>
               Unduh PDF
             </button>
-            ${(loggedInCustomer || getAuthToken()) ? `
-              <a href="/profil" class="btn-secondary-outline" style="flex: 1;">
-                Riwayat di Profil
-              </a>
-            ` : ''}
             <a href="/" class="btn-secondary-outline" style="flex: 1;">
               Kembali ke Beranda
             </a>

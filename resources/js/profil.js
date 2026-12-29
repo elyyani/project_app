@@ -86,7 +86,7 @@ document.addEventListener('DOMContentLoaded', async () => {
               <span class="font-mono profile-booking-code">${escapeHtml(b.booking_code)}</span>
               ${isCancelled
                 ? '<span class="profile-status-badge cancelled">Dibatalkan</span>'
-                : '<span class="profile-status-badge settled">Lunas 100%</span>'}
+                : '<span class="profile-status-badge settled">Lunas</span>'}
             </div>
 
             <div class="profile-booking-court">${escapeHtml(b.court_name)}</div>

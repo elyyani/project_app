@@ -66,6 +66,23 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('authTabLogin').addEventListener('click', () => switchAuthTab('login'));
   document.getElementById('authTabRegister').addEventListener('click', () => switchAuthTab('register'));
 
+  document.querySelectorAll('[data-toggle-password]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.getAttribute('data-toggle-password');
+      const input = targetId ? document.getElementById(targetId) : null;
+      if (!input) return;
+
+      const isHidden = input.type === 'password';
+      input.type = isHidden ? 'text' : 'password';
+
+      const eyeIcon = btn.querySelector('.icon-eye');
+      const eyeOffIcon = btn.querySelector('.icon-eye-off');
+      if (eyeIcon) eyeIcon.style.display = isHidden ? 'none' : 'block';
+      if (eyeOffIcon) eyeOffIcon.style.display = isHidden ? 'block' : 'none';
+      btn.setAttribute('aria-pressed', isHidden ? 'true' : 'false');
+    });
+  });
+
   document.getElementById('loginForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     showAuthError('');

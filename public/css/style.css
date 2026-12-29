@@ -1723,6 +1723,43 @@ body {
   box-shadow: 0 0 0 3px var(--brand-soft);
 }
 
+.password-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.password-input-wrap .text-input {
+  padding-right: 2.65rem;
+}
+
+.password-toggle-btn {
+  position: absolute;
+  right: 0.4rem;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.password-toggle-btn:hover {
+  color: var(--text-main);
+  background: var(--bg-subtle);
+}
+
+.password-toggle-btn svg {
+  width: 17px;
+  height: 17px;
+}
+
 /* ==========================================================================
    Toast Notifications
    ========================================================================== */

@@ -105,6 +105,22 @@
     </div>
   </header>
 
+  <div class="no-print" style="padding: 1.25rem 1.5rem 0; margin-bottom: -1rem; display: flex; justify-content: flex-start;">
+    <button
+      type="button"
+      id="btnTicketBackTop"
+      class="btn-secondary-outline"
+      onclick="if (document.referrer && document.referrer.includes('/profil')) { window.location.href = '/profil'; } else if (window.history.length > 1 && !document.referrer.includes('/login')) { window.history.back(); } else { window.location.href = '/profil'; }"
+      title="Kembali"
+      aria-label="Kembali"
+      style="width: 40px; height: 40px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-md);"
+    >
+      <svg width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+      </svg>
+    </button>
+  </div>
+
   <main class="container">
     <div id="ticketContainer">
       <div class="ticket-wrapper" style="text-align: center; padding: 3rem 1.5rem;">
